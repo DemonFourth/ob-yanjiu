@@ -1,0 +1,80 @@
+# AGENTS.md — Obsidian 插件功能研究
+
+## 仓库用途
+
+本目录用于**研究 Obsidian 插件的功能**，非实际插件开发项目。每研究一个插件，需在仓库中记录：
+
+- 该插件的核心功能与使用方式
+- 多个插件之间可能存在的联动（如共享数据、互相调用、依赖关系等）
+
+## 目录结构
+
+```
+Obsidian-chajian/
+├── AGENTS.md          # 本文件，索引与规范
+├── 插件研究/          # 插件功能研究记录
+└── 仓库研究/          # 上游仓库深度分析
+```
+
+## 研究规范
+
+- 所有记录以中文为主，使用 UTF-8 编码（BOM）写入
+- **插件研究**：新建文件存入 `插件研究/` 目录，文件名格式：`<插件名>.md`
+- **仓库研究**：新建文件存入 `仓库研究/` 目录，文件名格式：`<仓库名> 研究.md`
+- 如有插件间联动，在对应文件中注明关联关系，或在 `联动.md` 中汇总
+- 记录需包含：插件名称、版本、功能描述、核心配置项、使用示例、注意事项
+
+## 工作流程
+
+1. 用户提及某插件时，**先检查 `插件研究/` 目录中是否存在 `<插件名>.md`**，如有则直接引用已有记录回答，不再重新研究
+2. 若不存在，按研究规范新建文件记录，并写入 AGENTS.md 的「已研究插件」索引中
+3. **新建文件后必须用 `Test-Path` 或 `Read` 验证文件已落盘**，确认存在后再向用户报告
+4. 用户后续问起同一插件，从对应 `.md` 文件提取信息，无需重复调研
+5. 每次研究完成后，执行 `git add -A && git commit -m "<描述>" && git push`，确保变更已记录并同步
+5. 每次研究完成后，执行 `git add -A && git commit -m "<描述>" && git push`，确保变更已记录并同步
+
+## 已研究插件
+
+### 插件研究
+
+- [Custom Attachment Location](./插件研究/Custom%20Attachment%20Location.md) — 用 Token 变量自定义附件路径和文件名，支持笔记重命名时联动更新附件
+- [Backlink Cache](./插件研究/Backlink%20Cache.md) — 缓存反向链接计算结果，加速 `getBacklinksForFile()`，对大 Vault 效果显著
+- [Sidebar Highlights](./插件研究/Sidebar%20Highlights.md) — 侧边栏集中管理高亮、评论和任务，支持跨文件搜索、颜色编码、集合组织和自然语言日期
+- [Thino](./插件研究/Thino.md) — 快速捕获 memo/想法，基于日记模式（指定标题下解析/插入），支持单文件/多文件/Canvas 模式自定义保存路径
+- [Drag to Rearrange](./插件研究/Drag%20to%20Rearrange.md) — Obsidian 原生功能（非插件），标签页标题栏右键菜单中的拖拽排序开关
+- [Claudian Plus](./插件研究/Claudian%20Plus.md) — 多 Provider AI 聊天工作区，支持意识/记忆系统、内联编辑、子代理自定义系统提示词，可通过全局 System Prompt 或 Sub-Agent 设定编辑行为约束（删除线标记、用户确认、修改标记）
+- [Canvas Enhance](./插件研究/Canvas%20Enhance.md) — 视觉与交互增强：概览模式、思维导图、流程图样式、元数据缓存、传送门、聚焦模式等，基于 Advanced Canvas fork
+- [Advanced Canvas](./插件研究/Advanced%20Canvas.md) — 社区原版，1.5k Stars，流程图形状、演示模式、PDF 注释、边寻路 A*、自定义 CSS 样式、Canvas Events 等，Canvas Enhance 的源头
+- [Enhanced Canvas](./插件研究/Enhanced%20Canvas.md) — 双向链接同步：自动为 Canvas 节点/边生成 frontmatter 属性，实现 Canvas ↔ Notes 反向链接，支持按标题拆分节点和边优化命令
+- [Canvas MindMap](./插件研究/Canvas%20MindMap.md) — 专注思维导图的轻量插件，Tab/Enter 建节点、自动布局、树形选择、边颜色自定义，374 Stars
+
+## 已研究仓库
+
+### 汇总索引
+- [Obsidian 官方仓库分析（汇总）](./仓库研究/Obsidian%20官方仓库分析.md) — 11 个官方仓库分层架构、横向对比、关键信号解读，各仓库独立成文后在此汇总
+
+### 单仓库研究
+- [obsidian-sample-plugin 研究](./仓库研究/obsidian-sample-plugin%20研究.md) — 官方插件模板仓库深度分析，含目录结构、核心 API、完整开发/发布工作流
+- [jsoncanvas 研究](./仓库研究/jsoncanvas%20研究.md) — Canvas 开放格式 schema，生态兼容列表，对 Canvas 类插件的约束
+- [obsidian-api 研究](./仓库研究/obsidian-api%20研究.md) — TypeScript 类型声明，自动生成文档机制，与 CodeMirror/Lezer 深度集成
+- [obsidian-help 研究](./仓库研究/obsidian-help%20研究.md) — 官方帮助文档源码，首次出现 Claude Skills 配置
+- [obsidian-importer 研究](./仓库研究/obsidian-importer%20研究.md) — 15+ 数据源搬家工具，knap 模板语言生产落地，pnpm 技术栈
+- [obsidian-developer-docs 研究](./仓库研究/obsidian-developer-docs%20研究.md) — JSDoc 自动生成 API 文档机制，与 obsidian-plugin-docs 互补
+- [obsidian-maps 研究](./仓库研究/obsidian-maps%20研究.md) — Bases 地图视图插件，位置感知笔记新方向
+- [obsidian-translations 研究](./仓库研究/obsidian-translations%20研究.md) — 界面文案翻译仓库，参与流程和中文现状
+- [obsidian-sample-theme 研究](./仓库研究/obsidian-sample-theme%20研究.md) — 主题开发模板，与 sample-plugin 对称设计
+- [obsidian-headless 研究](./仓库研究/obsidian-headless%20研究.md) — 无头 CLI 同步客户端，Dynalist 贡献，服务器/CI 场景
+- [eslint-plugin-obsidianmd 研究](./仓库研究/eslint-plugin-obsidianmd%20研究.md) — 插件质量门禁，typescript-eslint projectService，内置 obsidian 类型
+- [obsidian-plugin-docs 研究](./仓库研究/obsidian-plugin-docs%20研究.md) — 社区维护补充教程，Docusaurus，与官方文档对照使用 用法、完整开发/发布工作流
+- [Obsidian 官方仓库深度研究](./仓库研究/Obsidian%20官方仓库深度研究.md) — 11 个官方仓库逐个详解：jsoncanvas/schema、obsidian-api 类型体系、importer 技术栈、headless CLI、eslint-plugin 规则、translations 翻译流程、sample-theme 对称设计等
+
+## 路径约束
+
+- **只读引用路径**：`D:\OneDrive\Obsidian\法\.obsidian\plugins` — 该目录是用户的 Obsidian 插件安装目录，**仅可读取参考**，禁止写入或修改任何内容
+- 研究记录文件仅写入本仓库（`C:\Users\28050050\Desktop\1\Obsidian-chajian`）
+
+## 无额外约束
+
+- 无构建/测试/类型检查流程
+- 无约定格式化工具或代码风格
+- 未来若有 `.obsidian/` 或 `opencode.json` 等配置，优先参考
