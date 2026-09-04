@@ -66,6 +66,7 @@ Obsidian-chajian/
 - [eslint-plugin-obsidianmd 研究](./仓库研究/eslint-plugin-obsidianmd%20研究.md) — 插件质量门禁，typescript-eslint projectService，内置 obsidian 类型
 - [obsidian-plugin-docs 研究](./仓库研究/obsidian-plugin-docs%20研究.md) — 社区维护补充教程，Docusaurus，与官方文档对照使用 用法、完整开发/发布工作流
 - [Obsidian 官方仓库深度研究](./仓库研究/Obsidian%20官方仓库深度研究.md) — 11 个官方仓库逐个详解：jsoncanvas/schema、obsidian-api 类型体系、importer 技术栈、headless CLI、eslint-plugin 规则、translations 翻译流程、sample-theme 对称设计等
+- [app.json 研究](./仓库研究/app.json%20研究.md) — 用户 vault 全局配置解析：attachmentFolderPath / newFileLocation / userIgnoreFilters 等关键设置项
 
 ## 路径约束
 
