@@ -1,0 +1,4 @@
+C:\Users\28050050\Desktop\1\Obsidian-chajian\工具\ObsidianMigrator\obj\Release\ObsidianMigrator.csproj.AssemblyReference.cache
+C:\Users\28050050\Desktop\1\Obsidian-chajian\工具\ObsidianMigrator\obj\Release\ObsidianMigrator.csproj.CoreCompileInputs.cache
+C:\Users\28050050\Desktop\1\Obsidian-chajian\工具\ObsidianMigrator\bin\Release\ObsidianMigrator.exe
+C:\Users\28050050\Desktop\1\Obsidian-chajian\工具\ObsidianMigrator\obj\Release\ObsidianMigrator.exe
