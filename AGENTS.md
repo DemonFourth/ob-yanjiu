@@ -46,6 +46,7 @@ Obsidian-chajian/
 - [Advanced Canvas](./插件研究/Advanced%20Canvas.md) — 社区原版，1.5k Stars，流程图形状、演示模式、PDF 注释、边寻路 A*、自定义 CSS 样式、Canvas Events 等，Canvas Enhance 的源头
 - [Enhanced Canvas](./插件研究/Enhanced%20Canvas.md) — 双向链接同步：自动为 Canvas 节点/边生成 frontmatter 属性，实现 Canvas ↔ Notes 反向链接，支持按标题拆分节点和边优化命令
 - [Canvas MindMap](./插件研究/Canvas%20MindMap.md) — 专注思维导图的轻量插件，Tab/Enter 建节点、自动布局、树形选择、边颜色自定义，374 Stars
+- [Advanced Rename and Delete Handler](./插件研究/Advanced%20Rename%20and%20Delete%20Handler.md) — 统一 vault 重命名/删除：链接跟随、附件迁移、共享附件保护，CAL v12.0.0+ 必须依赖
 
 ## 已研究仓库
 
