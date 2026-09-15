@@ -36,7 +36,7 @@ Obsidian-chajian/
 
 ### 插件研究
 
-- [Custom Attachment Location](./插件研究/Custom%20Attachment%20Location.md) — 用 Token 变量自定义附件路径和文件名，支持笔记重命名时联动更新附件
+- [Custom Attachment Location](./插件研究/Custom%20Attachment%20Location.md) — 用 Token 变量自定义附件路径和文件名，v12.0.0+ 重命名/删除功能拆分至 Advanced Rename and Delete Handler 插件
 - [Backlink Cache](./插件研究/Backlink%20Cache.md) — 缓存反向链接计算结果，加速 `getBacklinksForFile()`，对大 Vault 效果显著
 - [Sidebar Highlights](./插件研究/Sidebar%20Highlights.md) — 侧边栏集中管理高亮、评论和任务，支持跨文件搜索、颜色编码、集合组织和自然语言日期
 - [Thino](./插件研究/Thino.md) — 快速捕获 memo/想法，基于日记模式（指定标题下解析/插入），支持单文件/多文件/Canvas 模式自定义保存路径
