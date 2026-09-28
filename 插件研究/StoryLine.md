@@ -97,6 +97,99 @@ StoryLine/
 - **Settings → Project Management** — Create Series / Add to Series / Remove / Rename book / Manage Series
 - **Settings → Import** — Scrivener 导入
 
+### Settings 全量默认值（HELP.md 第 1781–1805 行）
+
+| Setting | 说明 | 默认 |
+| --- | --- | --- |
+| StoryLine Root | 所有项目的根文件夹 | `StoryLine` |
+| Default Status | 新场景默认状态 | `idea` |
+| Auto-generate Sequence | 自动编号新场景 | On |
+| Default Target Word Count | 单场景字数目标 | `800` |
+| Daily Word Goal | 每日目标 | `1000` |
+| Weekly Word Goal | 每周目标 | `7000` |
+| Monthly Word Goal | 每月目标 | `30000` |
+| Project Word Goal | 整项目目标 | `80000` |
+| Custom Location Types | 自定义地点类型 | — |
+| Default View | 打开时默认视图 | `Board` |
+| Color Coding | 卡片着色维度 | `status` |
+| Color Scheme | 16 套配色 | `mocha` |
+| Show Word Counts | 卡片显示字数 | On |
+| Compact Card View | 紧凑卡片 | Off |
+| Formatting Toolbar | 场景编辑器格式工具栏 | On |
+| Plot Hole Detection | 启用 Validator 引擎 | On |
+| Scene Templates | 自定义场景模板 | — |
+| Additional Source Folders | 额外扫描文件夹（实验） | None |
+
+## 上手指南
+
+### 第 0 步（推荐）：先用官方示例项目试手，别急着建空项目
+
+仓库根目录提供 **[`Sample Project.zip`](https://github.com/PixeroJan/obsidian-storyline/raw/main/Sample%20Project.zip)**（约 55 KB），已实测解压后包含一个完整可用的项目 **The Vanishing Tide**（悬疑/剧情，3 幕 9 章）：
+
+- **12 个场景**：`Scenes/01-01 The Crossing.md` … `03-12 The Aftermath.md`，分布在 `Scenes/`、`Scenes/Act 2/`、`Scenes/Act 3/`
+- **6 个角色**：`Codex/Characters/`（Emma Hartwell、Jack Mercer、Eleanor Hartwell、Thomas Hartwell、Maggie Shaw、Howard Blackwood）
+- **6 个地点**：`Codex/Locations/`（The Harbor、The Lighthouse、Blackwood Manor 等）
+- 便利贴 `Notes/`、以及 `System/` 下的 7 个 json（arcs / board / characters / plotgrid / plotlines / stats / timeline）
+- 场景 frontmatter 完整展示了 `act` / `chapter` / `sequence` / `pov` / `characters` / `location` / `status` / `intensity` / `tags` / `payoff_scenes` / `wordcount` / `target_wordcount` / `notes` 的写法
+- 角色 frontmatter 演示了 `custom:` 自定义字段块（`occupation` / `backstory` / `fear` / `theme_song` / `props` / `locations` 等）如何扩展
+
+**用法**：解压后把 `Sample Project/` 文件夹整个放进 vault 的 `StoryLine/` 根目录下（zip 顶层就是 `Sample Project/`，内部含 `Sample Project.md` + `Sample Project/`，正好符合项目结构），然后 `Ctrl+P` → **Open/Switch StoryLine Project** → 选 "Sample Project"。
+
+⚠️ 实测该 zip 里**同时存在** `Codex/Characters/`+`Codex/Locations/` 和顶层的 `Characters/`+`Locations/`（内容重复，是旧版布局的遗留）。HELP.md 第 1971 行说 StoryLine 会自动识别旧的顶层布局，**若发现角色/地点重复出现，删掉顶层的 `Characters/` 和 `Locations/` 即可**。
+
+### 第 1 步：创建自己的项目
+
+1. 左侧边栏点 StoryLine 的 ribbon 图标（或 `Ctrl+P`）
+2. 命令面板 → **StoryLine: Create New Project** → 输入标题
+3. 自动生成结构：
+   ```
+   StoryLine/
+     My Novel.md          ← 项目文件
+     My Novel/
+       Scenes/
+       Codex/Characters/
+       Codex/Locations/
+   ```
+
+### 第 2 步：中文创作者必改的设置（关键）
+
+默认设置是按英文小说设计的，**不改的话字数统计会严重失真**：
+
+| 设置 | 改成 | 原因 |
+| --- | --- | --- |
+| **Settings → Default project language** | `zh`（或 `auto`） | 改字数分词口径：中文走 `Intl.Segmenter` 而非空格分词；阅读时长改用「每分钟 300 字」而非「250 词」；对白占比识别中文引号；PDF 导出不在汉字间插空格。**注意：这只影响统计口径，不影响界面语言** |
+| **Settings → Scene Cards → Count unit for scene lengths** | `Characters` | v1.10.31+ 新增，HELP 原文点名 "Handy for prose writers who track length in characters (e.g. Russian, **Chinese**, Japanese)"。默认 Words 对中文无意义 |
+| **Default Target Word Count** | 按中文场景实际长度调 | 默认 `800` 是英文场景的量级，中文单场景常在 2000–3000 字 |
+| **Daily / Weekly / Monthly Word Goal** | 按自己的实际产能调 | 默认 `1000 / 7000 / 30000` 是英文口径 |
+| **Exclude `%%comments%%` from wordcount** | 保持 On（默认） | 排除 Obsidian 注释块，作者备注不会算进正文 |
+| **Flesch 可读性** | 预期会显示 N/A | 官方明确只为英文调校，中文仍会给出句长和词长均值 |
+
+**按项目单独设置语言**：打开项目文件 `My Novel.md`，frontmatter 加一行
+```yaml
+language: zh
+```
+
+### 第 3 步：推荐的前期搭建顺序
+
+官方 Tips & Workflow（第 1977–1995 行）的顺序：
+
+1. **先从 Board 视图起步** —— 把想法建成场景卡片，再逐步列大纲、写正文
+2. **先定幕和章** —— 用 Board 工具栏添加空的 act/chapter 列，「空列本身就是结构漏洞的提示」
+3. **套用 beat sheet 模板** —— Save the Cat / 三幕 / 英雄之旅 instantly 搭出骨架，模板名写进场景的 `beatsheet` 字段
+4. **用 tags 当情节线** —— 打 `romance`、`mystery`、`character-arc` 这类标签，Plotlines 视图会按标签聚合；给标签分配颜色后一眼可辨
+5. **尽早设 POV 和角色** —— Characters 视图和关系图在有元数据后才有用
+6. **用 intensity 字段（-10 ~ +10）** 规划情绪曲线，Stats 会画成张力曲线
+7. **非线性故事用 timeline_mode** —— 标 flashback / dream / parallel 等，能压掉误报的剧情漏洞警告并加视觉徽章
+8. **定期看 Stats** —— 剧情漏洞检测和节奏分析能在结构成型期就发现问题
+9. **存过滤预设** —— 如「Act 1 only」「未完成场景」「Emma 的 POV」
+10. **大改之前存快照** —— View Snapshots（时钟图标）存的是布局，Scene Snapshots 存的是场景内容
+
+### 第 4 步：已有笔记/设定如何迁入
+
+- **单个 md → 场景**：命令面板 **Convert note to scene**，或文件管理器右键 → **StoryLine: Convert to scene**。会自动补 frontmatter（`type: scene`、`status: idea`、`created`）、分配下一个 sequence 序号、移入 `Scenes/`（若笔记已声明幕则移入 `Scenes/Act N/`）、刷新所有视图。已是场景的文件会被跳过，可安全对任意文件运行
+- **已有角色/地点/世界观设定批量转换**：仓库根目录提供 **[`StoryLine-Conversion-Template.md`](https://raw.githubusercontent.com/PixeroJan/obsidian-storyline/main/StoryLine-Conversion-Template.md)** 和 `StoryLine-Scene-Conversion-Template.md`。这是给 AI 用的「AI 转换模板」——把模板 + 你现有的设定资料一起喂给 AI，让它按 StoryLine 的确切 YAML 字段名（camelCase）批量产出 `.md` 文件。模板里含角色/地点/世界三套完整字段表 + 关系（relations）的 8 个 category 和全部 type 枚举
+- **Scrivener 用户**：Settings → Import 或命令面板，导入 `.scriv`（Scrivener 2 & 3）
+
 ## ⚠️ 重要：菜单没有中文 —— 这不是配置问题
 
 **结论：StoryLine 完全没有 UI 本地化，界面文案 100% 硬编码英文。**
@@ -142,13 +235,15 @@ StoryLine/
 
 ## 注意事项
 
+- **别手动删项目文件夹**：StoryLine 是靠扫描 vault 里 `type: storyline` 的 md 文件发现项目的。直接在文件管理器里删文件夹，md 文件可能残留在 `.trash/` 或被同步插件还原，导致项目「复活」。必须用命令面板的 **Delete Current StoryLine Project**（会走 Obsidian API 移入回收站并重新扫描）
 - **系列模式有硬前置条件**：创建/加入系列前必须打开 `Settings → Files & Links → Automatically update internal links`，否则文件搬迁会打断 `[[wikilink]]`，StoryLine 会直接阻止操作
 - **README 版本号过期**（写 1.8.4，实际 1.10.78），功能清单以 README + `HELP.md` 为准，版本以 releases 为准
 - **PDF 导出仅桌面端**；DOCX 和 HTML 导出移动端可用
 - **Scrivener 导入结果不保证完整**，官方明确提示 "Results may vary — review imported data carefully"
 - **`Scenes/` 与 `Notes/` 分离**：软木板便利贴放 `Notes/`，只有转成场景才移入 `Scenes/`，避免草稿污染场景目录
 - **重命名场景会级联更新** setup/payoff 引用，但与其他插件的联动需自行验证
-- 软木板位置、Plot Grid 状态等布局按项目存于 `System/`，跨设备同步依赖 vault 同步工具
+- **软木板位置、Plot Grid 状态等布局按项目存于 `System/`**，跨设备同步依赖 vault 同步工具
+- **v1.9.6 起场景引用默认写成 `[[wikilink]]`**（`pov` / `location` / `characters` / `setup_scenes` / `payoff_scenes`），改名角色/场景会自动跟随；纯文本值仍兼容。可在 `Settings → Write scene references as wikilinks` 关闭
 
 ## 联动关系
 
