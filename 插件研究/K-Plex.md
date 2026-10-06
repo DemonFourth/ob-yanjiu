@@ -149,6 +149,46 @@ const configuredParent = this.app.fileManager.getNewFileParent(sourcePath, propo
 | 双击未解析链接 / Placeholder 物化 | 单候选 `0-Inbox` + 装了 Excalidraw → 弹窗选 Markdown/Excalidraw 后创建于 `0-Inbox` |
 | Excalidraw 绘图 | 同上文件夹，`名称.excalidraw.md`（兼容模式 `名称.excalidraw`） |
 
+## 关系语义速查（六个闸门分别是什么、什么时候用）
+
+README 只给了方位表，语义要从本体默认字段与前代 ExcaliBrain 的定义里读（以下均有源码/文档依据）：
+
+| 闸门 | 角色名 | 默认识别的字段（`src/settings.ts` L68-69） | 语义与典型用法 |
+| --- | --- | --- | --- |
+| 上 | Parent | `Parent`（及你迁移来的 inception/North/origin/source/u/up 等） | 上级/来源/所属 |
+| 下 | Child | `Child`（及 leads to/contributes to/nurtures/South/d/down 等） | 下级/产出/推论 |
+| **左** | **Friend / Jump** | `Friends, Friend, **Jump, Jumps, j**, similar, supports, alternatives, advantages, pros` | **平级横向关联（中性 + 正向）**，见下文详解 |
+| **右** | **Challenger** | `Challenger, opposes, disadvantages, missing, cons` | **对立/反方/缺口**，见下文详解 |
+| 左侧序列 | Previous | `Previous, Before, Prev, w, West` | 时序/阅读顺序的"前" |
+| 右侧序列 | Next | `Next, After, e, East, n` | 时序/阅读顺序的"后" |
+
+### 「跳转（Jump）」不是第五种关系，就是左侧 Friend 的另一个名字
+
+- K-Plex 的 README 本体列表写作 **"Friend / Jump"（同一格）**；设置页里那个左侧文本框的文案 key 就叫 `settings.ui.left.friend.jump.fields`（界面显示 "Friend fields"）；
+- 默认字段列表把 `Jump, Jumps, j` 和 `supports, similar, pros...` 放在**同一个 leftFriends 列表**里（`settings.ts` L68）；
+- 语义来源是 TheBrain 的 jump link（K-Plex README 声明借鉴 TheBrain 导航模型）：**没有层级、也没有正反立场的"相关联、可横向跳过去"的笔记**——纯粹的旁挂链接。
+
+**左侧（Friend/Jump）什么时候用**：
+
+1. 中性跳转：两篇笔记相关但不构成上下级（同主题的另一面、参考资料、概念旁证）→ 用 Jump 类字段或干脆普通互链；
+2. 正向互证：论证结构里的正方证据、同主题互替关系——默认字段本身就是这批词：`supports`（支持）、`pros`/`advantages`（优点）、`similar`（相似）、`alternatives`（替代方案）。
+
+**右侧（Challenger）什么时候用**：对立面与缺口——`opposes`（反对）、`cons`/`disadvantages`（缺点）、`missing`（缺失/待补）。左右并排正好构成"正方 vs 反方"的论证视图；这继承自 ExcaliBrain 的 "Other Friends（右侧横向关系）"，K-Plex 把它定名为 Challenger（`settings.ts` L437 注释："K-Plex adds Challenger as the canonical right-gate ontology while retaining every imported field"）。
+
+**Previous / Next**：只有顺序含义（时间线、阅读顺序、工作流步骤），放在左右两侧与"左=前、右=后"的时间轴直觉一致；与 Friend/Challenger 共用左右区域但是独立字段组。
+
+### 没写字段时的推断规则（ExcaliBrain README + K-Plex en.ts）
+
+- 前向链接（A 链到 B）→ A 是 B 的 **child**；
+- 反链（backlink）→ **parent**；
+- **互相链接 → friend**（`en.ts` L4046："Ordinary links provide evidence in both directions, so the pair resolves to an inferred friend relationship"）；
+- 父的子 = **siblings**（外围区域）；
+- 同一篇笔记同时命中多个角色字段 → 冲突时**横向按 friend 呈现**（`en.ts` L4041），且 frontmatter 字段优先于正文字段。
+
+### 自定义字段映射
+
+`Settings → K-Plex → Ontology → Relationship fields`（对应 `hierarchy.leftFriends` / `hierarchy.rightFriends` 两个多行文本框，一行一个字段名、按行优先级匹配）。你 vault 里已按 ExcaliBrain 习惯配置好了（左：advantages/alternatives/pros/similar/supports/Jump…；右：cons/disadvantages/missing/opposes）。
+
 ## 核心配置项（本地 data.json 节选）
 
 | 配置项 | 当前值 | 说明 |
