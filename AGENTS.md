@@ -46,7 +46,7 @@ Obsidian-chajian/
 - [Advanced Canvas](./插件研究/Advanced%20Canvas.md) — 社区原版，1.5k Stars，流程图形状、演示模式、PDF 注释、边寻路 A*、自定义 CSS 样式、Canvas Events 等，Canvas Enhance 的源头
 - [Enhanced Canvas](./插件研究/Enhanced%20Canvas.md) — 双向链接同步：自动为 Canvas 节点/边生成 frontmatter 属性，实现 Canvas ↔ Notes 反向链接，支持按标题拆分节点和边优化命令
 - [Canvas MindMap](./插件研究/Canvas%20MindMap.md) — 专注思维导图的轻量插件，Tab/Enter 建节点、自动布局、树形选择、边颜色自定义，374 Stars
-- [K-Plex](./插件研究/K-Plex.md) — TheBrain 式空间知识导航器（方位固定的关系图），自带索引与 Graph Lenses；内置繁体中文无简体（跟随 Obsidian 界面语言，`zh` 回退英文）；新建笔记遵循全局「新建笔记位置」（本 vault 为 `0-Inbox/`），文件夹手势则直接建在该文件夹
+- [K-Plex](./插件研究/K-Plex.md) — TheBrain 式空间知识导航器（方位固定的关系图），自带索引与 Graph Lenses；语言包（含繁体中文、无简体，`zh` 回退英文）**仅在 main 分支，最新 release 0.0.5 尚未包含，装发布版只能看到英文**；新建笔记遵循全局「新建笔记位置」（本 vault 为 `0-Inbox/`），文件夹手势则直接建在该文件夹；含常见问题：`documentSyncMode: off` 导致中心不跟随活动笔记的排查
 - [Advanced Rename and Delete Handler](./插件研究/Advanced%20Rename%20and%20Delete%20Handler.md) — 统一 vault 重命名/删除：链接跟随、附件迁移、共享附件保护，CAL v12.0.0+ 必须依赖
 - [Excalidraw](./插件研究/Excalidraw.md) — 手绘风格图表插件，9个脚本覆盖自动布局、思维导图、Frame管理、笔记捕获、漫画创作等功能
 - [StoryLine](./插件研究/StoryLine.md) — 小说策划+写作工作台（Scrivener 类），7 主视图（软木板/看板/情节网格/时间线/情节线/手稿/设定集）+ Navigator/场景详情/研究 3 侧边栏，v1.10.78，**界面全英文硬编码、无 i18n 基建，作者已 4 次拒绝**（issue #25/#196/#250/#261）；设置里的 "Default project language" 只影响字数/阅读时长/对白占比等**文本统计口径**，不影响菜单语言
