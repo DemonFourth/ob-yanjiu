@@ -193,6 +193,26 @@ const configuredParent = this.app.fileManager.getNewFileParent(sourcePath, propo
 - **Obsidian Bases**：Graph Lenses 的可视化构建器交互（字段-运算符-值）明确借鉴 Bases，但无功能依赖。
 - 与 [Canvas Enhance](./Canvas%20Enhance.md)、[Advanced Canvas](./Advanced%20Canvas.md) 等 Canvas 类插件无直接联动（K-Plex 只把 Canvas 文件当作可搜索/可显示的节点）。
 
+## 常见问题：切换/打开其它笔记后，K-Plex 中心不动，一直是第一次打开的那篇
+
+**原因：笔记标签页同步 = off（默认值），属设计行为，不是 bug。** 你本地 `data.json` 中 `documentSyncMode: "off"`（同时 `followActiveFile: false`、`autoOpenCentralDocument: false`，三者由同一开关联动写入）。
+
+源码链路（已核对上游 main）：
+
+- `src/ui/App.tsx` L295-317：监听 `file-open` / `active-leaf-change` → `followFile()` → 只有 `plugin.shouldFollowDocumentFile(file)` 通过才 `activate(target)` 切换中心；
+- `src/main.ts` L2029-2039 `shouldFollowDocumentFile()`：`if (!this.syncLeafToKplexEnabled()) return false;`；
+- `syncLeafToKplexEnabled()` = `settings.documentSyncMode !== "off"`（L2027）→ off 时永远 false → **任何笔记的打开/切换都不会移动 K-Plex 中心**，中心停在 `lastActivePath`（本 vault 为 `0-Inbox/查询 Cloudflare 边缘节点位置.md`）。
+
+**解决方法（三选一）：**
+
+1. **改为持续跟随**：K-Plex 工具栏右上角同步按钮（off 时是断链 `unlink` 图标，在别名按钮左侧）→ 菜单选 **「K-Plex linked to most recent note tab」**（`link` 图标 = `documentSyncMode: "recent"`，跟随最近使用的笔记标签页）或 **「K-Plex pinned to one fixed note tab」**（`pin` 图标 = `pinned`，固定跟随某一个标签页）。选中后切笔记，中心自动跟随。
+2. **一次性对齐**：同一菜单选 **「Sync K-Plex with most recent note tab」**，或命令面板执行 **`Sync current node with most recent note tab`**（命令 ID `kplex-sync-plex-from-tab`）/ **`Focus active note`**（`kplex-focus-active-note`）——把当前打开的笔记设为中心，不改同步模式。
+3. **反向**：菜单 **「Sync most recent note tab with K-Plex」** 或命令 `sync-tab-from-plex`，把 K-Plex 当前中心发到最近的笔记标签页打开。
+
+**该开关只在工具栏上**（README 明确：Note-tab synchronization 由实时工具栏控制，不放进 Settings），设置页里找不到是正常的。
+
+**跟随模式的生效条件**（源码 L301-302、L2037-2038）：K-Plex 视图必须可见；目标笔记已被 K-Plex 索引（刚新建/改名的笔记索引未跟上时会暂时不跟随，可用工具栏刷新或 Rebuild index）；文件需打开在「最近的文档标签页」中（正常切标签页都算，点 K-Plex 视图内部不算）；启动初始化期间与「刚从 K-Plex 打开文件后」有短暂抑制，避免来回抖动。
+
 ## 资料来源
 
 - 上游 README、`docs/LOCALIZATION.md`、`docs/ARCHITECTURE.md`、`src/main.ts`、`src/lang/*`（`en.ts`/`zh-TW.ts`/`index.ts`/`catalog.ts`）、`src/ui/CreateFolderNoteModal.ts`、`src/ui/NewRelatedNoteModal.tsx`、`src/ui/PlexGraph.tsx`
