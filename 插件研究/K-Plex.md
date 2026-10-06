@@ -235,7 +235,7 @@ README 只给了方位表，语义要从本体默认字段与前代 ExcaliBrain 
 
 ## 联动参考
 
-- **ExcaliBrain**：K-Plex 的直接前身/同类插件，可在 `Settings → Compatibility` 导入其本体与图/节点/链接样式，两者可共存逐步迁移（`excalibrainFilepath` 等字段即迁移痕迹）。
+- **[ExcaliBrain](./ExcaliBrain.md)**：K-Plex 的直接前身/同作者插件，可在 `Settings → Compatibility` 导入其本体与图/节点/链接样式，两者可共存逐步迁移（`excalibrainFilepath` 等字段即迁移痕迹）。成熟度、依赖与汉化对比详见其研究记录。
 - **[Excalidraw](./Excalidraw.md)**：可选依赖。安装后关系对话框与文件夹建笔记对话框多出“Excalidraw”按钮，创建 `*.excalidraw.md` 绘图；K-Plex 不强制要求。
 - **Dataview**：兼容 Dataview 风格内联字段（如 `thumbnail:: [[img.jpg]]`）与 frontmatter 属性，但**无需安装 Dataview**。
 - **Obsidian Bases**：Graph Lenses 的可视化构建器交互（字段-运算符-值）明确借鉴 Bases，但无功能依赖。
