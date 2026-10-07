@@ -54,8 +54,9 @@ Vault 元数据的**索引引擎 + 查询语言**：把 Markdown 中的字段（
 | `Bold Field`（大写/格式） | `bold-field` | 格式符号不计入 key；大小写不同的写法（`someMetadata`/`someMetaData`）可用清洗版统一查询 |
 | `rating`（小写无空格） | 不变 | 原样可用 |
 
-- 支持 UTF-8 非拉丁字符与 emoji key（emoji 必须加方括号 `[🎅:: ...]`），但跨系统 emoji 码位可能不同，官方提醒慎用；
-- 与隐式字段（`file.cday`、`file.outlinks`、`file.etags`、`file.tasks` 等，无需手写即自动可用）共同构成查询数据源。
+- 支持 UTF-8 非拉丁字符与 emoji key（emoji 必须加方括号 `[🎅:: ...]`），但跨系统 emoji 码位可能不同，官方提醒慎用——**即 key 不必是英文，中文、日文、法文等均可**，官方示例：`Noël:: Un jeu de console`、`クリスマス:: 家庭用ゲーム機`；value 是 `::` 后到换行的任意文本，同样不限语言（中文值就是 Text 类型，日期/数字会自动识别类型）；
+- 与隐式字段（`file.cday`、`file.outlinks`、`file.etags`、`file.tasks` 等，无需手写即自动可用）共同构成查询数据源；
+- **中文字段名在 ExcaliBrain 中的注意**：默认本体全是英文字段（`parent`/`supports` 等），中文 key（如 `父级:: [[X]]`）写出来后**不会自动成为显式关系**，需右键 → "Add to ExcaliBrain Ontology" 手动加入对应关系类才生效。
 
 ### 与 ExcaliBrain 的关系
 
