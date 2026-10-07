@@ -53,6 +53,7 @@ Obsidian-chajian/
 - [StoryLine](./插件研究/StoryLine.md) — 小说策划+写作工作台（Scrivener 类），7 主视图（软木板/看板/情节网格/时间线/情节线/手稿/设定集）+ Navigator/场景详情/研究 3 侧边栏，v1.10.78，**界面全英文硬编码、无 i18n 基建，作者已 4 次拒绝**（issue #25/#196/#250/#261）；设置里的 "Default project language" 只影响字数/阅读时长/对白占比等**文本统计口径**，不影响菜单语言
 - [Quick Memo](./插件研究/Quick%20Memo.md) — 无数据库的 Markdown 原生「记录/闪念/待办」捕获（类 Thino 轻量版），只读写 `YYYY-MM-DD-quick-memos.md` 专属文件；**「使用自定义日记路径」关闭后改用核心日记配置定位**（本 vault 为 `2-Areas/Journal/YYYYMMDD_dddd`），且核心格式若不含 `YYYY-MM-DD` 会导致文件写出但插件无法索引/显示
 - [Media Extended](./插件研究/Media%20Extended.md) — 视频时间戳笔记插件，v4.2.7 活跃维护但 **v4 起闭源**；B 站支持 v4.2 起内置于 Web Viewer（需 main daemon，仅桌面端），**旧配套 mx-bili-plugin 已停止维护、无需安装**
+- [Dataview](./插件研究/Dataview.md) — Vault 元数据索引与查询引擎（DQL/内联/JS 三种查询），**`key:: value` Inline Fields 内联字段语法的定义方**（`::` 非 Obsidian 原生），ExcaliBrain 的硬依赖；本机 0.5.68、最新 0.5.70
 
 ## 已研究仓库
 
