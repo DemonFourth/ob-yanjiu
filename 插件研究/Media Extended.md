@@ -54,6 +54,48 @@
 4. **文件系统/网络访问声明**：可访问 vault 外文件（外置盘/OneDrive 等媒体），网络仅连你显式配置或链接的服务。
 5. 45 个 open issues，问题反馈走 GitHub Discussions 的 Q&A 分类。
 
+## 配置与使用（v4.2）
+
+> 要点：**时间戳/截图/片段等功能不是设置项，而是命令 + 播放器工具栏按钮**，在命令面板（Ctrl+P）搜 `Media Extended` 使用，建议在 `设置 > 快捷键` 中绑键。
+
+1. **入门**：命令面板运行 `Media Extended: Show welcome guide` 有内置向导；打开媒体的方式是粘贴 URL / 拖入文件 / 打开 vault 内文件（`Load Media` 文档）。
+2. **插入时间戳**：
+   - 播放器操作栏的星形按钮（"Take timestamp in last active note"）
+   - 命令 `Insert timestamp snippet to note`（按模板插入整行）或 `Add timestamp link to note`（在光标处插入裸链接）
+   - 编辑器右键 > **Media** 子菜单同样可用
+   - 输出形如 `[[lecture.mp4#t=95]]` 或 `- [01:35](url#t=95)`，点击即跳转
+   - 插入格式在 **设置 > Media Extended > 模板系统（Template system）** 自定义；插入位置在 **Insert location** 设置
+3. **播放片段嵌入（clip）**：
+   - 命令 `Insert media clip embed starting from current timestamp to note`
+   - 手写：`![[lecture.mp4#t=1:10,1:52]]`（`#t=起,止`，加 `&loop` 循环）
+   - 图形化：右键嵌入 > **Edit hash properties**，在 Media Clip 区填 Start/End
+4. **字幕/文字稿**：
+   - 本地字幕最简单：同目录同名文件即自动识别（`lecture.mp4` + `lecture.srt`，可用 `lecture.en.srt` 标语言）
+   - 或播放器右上角菜单 > Add subtitle from local file / remote URL（导入进 vault 并写入 frontmatter）
+   - 在 Transcript 视图点击跳转、搜索、复制带时间戳引用
+   - 在线视频：命令 `Download YouTube subtitles`；B 站 CC/AI 字幕需先在 Web Viewer 登录
+5. **截图**：命令 `Insert timestamped screenshot to note` / `Clip and ...`（先裁剪）等 10 个截图命令
+6. **B 站/Web Viewer 必做设置**：命令 `Open main daemon setup wizard` 安装守护进程 + `Open web viewer integration setup wizard` 配置集成；仅桌面端。登录用命令 `Login to media hosting services (YouTube, Bilibili, etc.)`
+7. **录音时间戳**：先开 Obsidian 核心插件 Audio Recorder 录音，再用命令 `Take timestamp on current recording`（无 UI 按钮，必须绑快捷键），停止录音后占位符自动变成真实链接
+
+## v3 与 v4 的区别
+
+> 依据：v4.0 发布博客（2025-09-17）及后续 changelog
+
+| 维度 | v3（MIT 开源，`v3` 分支） | v4（闭源，当前 4.2.7） |
+| --- | --- | --- |
+| 许可证 | 开源 | **闭源**（数据仍是开放格式 Markdown/WebVTT，离线优先） |
+| 播放器 | 旧架构 | 重新设计，更稳定，新增**音量增益、变调保持** |
+| 截图 | 基础截图 | 新增**区域裁剪**（Clip）工具 |
+| 字幕/文字稿 | 关联字幕 | 新增**交互式 Transcript 视图**（点击跳转、选段复制引用） |
+| B 站/Coursera | 通过 mx-bili-plugin 等**直接嵌入**播放 | v4.0 因技术限制**暂时移除直接嵌入**；v4.2 起改由**内置 Web Viewer** 支持（桌面端 + main daemon），功能面反而更全（弹幕、登录、下字幕） |
+| YouTube | 直接嵌入 | iframe 播放器 + 可选 Web Viewer（嵌入受反爬限制，官方提供多个排障页） |
+| 媒体库 | 无 | **Media Library + Media Note**（`mx-uid`，用 Obsidian Bases 管理） |
+| 属性系统 | 旧格式 | frontmatter/hash 属性系统重构；**旧媒体笔记需运行 `Migrate media notes from old format` 迁移（先备份）** |
+| 其他新增 | — | 密码保护 WebDAV、录音时间戳、Web Viewer 集成、转录任务视图、URI 协议（`obsidian://mx-open`） |
+
+**选型建议**：追求开源/可审计或需要旧版直接嵌入 B 站 → 留 v3；要媒体库、Web Viewer 看 B 站、裁剪截图等新功能 → 用 v4（接受闭源）。
+
 ## 使用示例
 
 ```markdown
