@@ -38,6 +38,47 @@
 
 即：ExcaliBrain 本身不带画布与查询引擎，靠这两个插件拼起来；K-Plex 则自带索引与画布、两者都不要求。
 
+### `::` 语法详解（2026-10-07 补充，源码核验）
+
+**`::` 由 Dataview 插件定义（Inline Fields 内联字段语法），不是 Obsidian 原生语法，也不是 ExcaliBrain 发明的**：
+
+| 层 | 角色 | 依据 |
+| --- | --- | --- |
+| **Dataview** | **定义 `key:: value` 语法**并解析索引 | Dataview 官方文档 Overview 原文："add other data through fields, either on top of your file per YAML Frontmatter or in the middle of your content with **Inline Fields** via the `[key:: value]` syntax"（docs: annotation/add-metadata/#inline-fields） |
+| Obsidian 核心 | 不识别 `::`（原生只有 frontmatter `key: value`，即 Properties）；正文里的 `key:: value` 只是普通文本，Properties 面板与 Bases 不读取 | Dataview 文档将该语法明确归为 Dataview 能力；Obsidian 论坛 2021-04 有"请求原生支持 `key:: value`"的帖子（说明非原生） |
+| ExcaliBrain | **消费方**：通过 Dataview API 读取 YAML frontmatter + inline fields，把字段名映射到 6 类关系；另外自带 **Ontology Suggester**（`src/Suggesters/OntologySuggester.ts`，类名 `FieldSuggester`），输入 `::` 时弹出字段名补全，选中后插入 `字段名:: ` | ExcaliBrain README："Explicitly defined relationships specified by using dataview fields (e.g. `Author:: [[Isaac Asimov]]`)"；规格文档："DataView Plugin: Parses YAML/inline frontmatter fields for explicit relationship definitions" |
+
+**写法（在笔记正文任意位置）**：
+
+```markdown
+parent:: [[某个概念]]            → 北/上方：父
+children:: [[子概念]] [[另一个]]  → 南/下方：子（支持多链接）
+supports:: [[论据A]]            → 左侧：友方
+opposes:: [[反方观点]]           → 右侧：对立
+next:: [[下一章]]               → 序列：后继
+Author:: [[Isaac Asimov]]       → 未登记字段（需加入本体才生效）
+```
+
+- 值支持：单链接、`[[a]] [[b]]` 多链接、`[link1, link2]` 列表、字符串内嵌链接（`related:: [[n1]] and [[n2]] are similar`）——见规格文档 `getDVFieldLinksForPage()` 支持的 5 类值；
+- **YAML frontmatter 等价可用**：`parent: [[概念]]` 同样生效（Dataview 把 frontmatter 与 inline fields 一并索引，ExcaliBrain 从 `dvPage` 统一读取）；
+- **显式字段（DEFINED）永远优先于链接推断（INFERRED）**；
+- 不写任何字段也能用：前向链接→child、反链→parent、互链→friend（推断规则）。
+
+**默认本体字段**（源码核验，`src/constants/constants.ts` 的 `DEFAULT_HIERARCHY_DEFINITION`，可在 Settings 中增删）：
+
+| 关系 | 默认字段名 |
+| --- | --- |
+| parents（北） | Parent, Parents, up, u, North, origin, inception, source, parent domain |
+| children（南） | Children, Child, down, d, South, leads to, contributes to, nurtures |
+| leftFriends（左） | Friends, Friend, Jump, Jumps, j, similar, supports, alternatives, advantages, pros |
+| rightFriends（右） | opposes, disadvantages, missing, cons |
+| previous（前） | Previous, Prev, West, w, Before |
+| next（后） | Next, n, East, e, After |
+| hidden（隐藏） | hidden |
+| exclusions（忽略） | `excalidraw-*` 系列、`kanban-plugin` 等元字段 |
+
+**Ontology Suggester 快捷触发**（`allowOntologySuggester` 设置开启时）：输入 `::` 列出全部本体字段；`::p` / `::c` / `::l` / `::r` / `::e` / `::n` 分别只列 parent / child / leftFriend / rightFriend / previous / next 类字段（触发器默认值见规格文档；字段匹配大小写不敏感）。自定义字段也可右键 → "Add to ExcaliBrain Ontology" 加入。注意：`Author::` 这类示例字段**不在默认本体里**，不加入 ontology 就不会产生显式关系。
+
 ## 汉化情况
 
 **内置简体中文（这一点与 K-Plex 相反，对中文用户是关键差异）**：
@@ -97,3 +138,5 @@
 - GitHub API：仓库创建时间、stars/forks/issues、releases（0.2.19/0.2.18）、最近提交时间
 - 社区插件清单（community-plugins.json 中 `repo: zsviczian/ExcaliBrain` → id `excalibrain`）
 - 对照数据见 [K-Plex](./K-Plex.md) 研究记录
+- **`::` 语法补充（2026-10-07）**：Dataview 官方文档 Overview（`[key:: value]` Inline Fields 定义）、ExcaliBrain `EXCALIBRAIN_DETAILED_SPECIFICATION.md`（Ontology System / getDVFieldLinksForPage / OntologySuggester）、源码 `src/constants/constants.ts`（DEFAULT_HIERARCHY_DEFINITION 默认本体字段）、`src/Suggesters/OntologySuggester.ts`（FieldSuggester 触发逻辑与 `字段名:: ` 插入）、Obsidian 论坛 2021-04"Native support for Inline properties"帖（证明非 Obsidian 原生）
+- 存疑项：Ontology Suggester 的 `::p`/`::c` 等触发器**默认值**来自规格文档，未从 `Settings.ts` 默认值逐一核验
