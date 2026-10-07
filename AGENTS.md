@@ -51,6 +51,7 @@ Obsidian-chajian/
 - [Excalidraw](./插件研究/Excalidraw.md) — 手绘风格图表插件，9个脚本覆盖自动布局、思维导图、Frame管理、笔记捕获、漫画创作等功能
 - [ExcaliBrain](./插件研究/ExcaliBrain.md) — 同作者的前代知识图谱插件（基于 Excalidraw 画布），5 类关系（Parent/Child/Friend/Other Friends/Siblings + nextFriends），硬依赖 Dataview+Excalidraw；**内置简体中文**（24 语言，跟随界面语言），4 年+、最新版 0.2.19（2026-09-29）仍在维护，是 K-Plex 的前身，可与其共存迁移
 - [StoryLine](./插件研究/StoryLine.md) — 小说策划+写作工作台（Scrivener 类），7 主视图（软木板/看板/情节网格/时间线/情节线/手稿/设定集）+ Navigator/场景详情/研究 3 侧边栏，v1.10.78，**界面全英文硬编码、无 i18n 基建，作者已 4 次拒绝**（issue #25/#196/#250/#261）；设置里的 "Default project language" 只影响字数/阅读时长/对白占比等**文本统计口径**，不影响菜单语言
+- [Quick Memo](./插件研究/Quick%20Memo.md) — 无数据库的 Markdown 原生「记录/闪念/待办」捕获（类 Thino 轻量版），只读写 `YYYY-MM-DD-quick-memos.md` 专属文件；**「使用自定义日记路径」关闭后改用核心日记配置定位**（本 vault 为 `2-Areas/Journal/YYYYMMDD_dddd`），且核心格式若不含 `YYYY-MM-DD` 会导致文件写出但插件无法索引/显示
 
 ## 已研究仓库
 
