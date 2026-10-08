@@ -45,6 +45,25 @@
 | 完全孤立（无入链且无出链） | `file.backlinks.isEmpty() && file.links.isEmpty()` |
 | 笔记 A 是否链接到 B | `file.hasLink(otherFile)`——例：`file.hasLink(this.file)` 复刻反向链接面板 |
 
+### 筛选入口（点选界面放不下时）
+
+Filter 菜单里的点选筛选只能选常规属性/运算符（如「文件链接为空」）；**点代码按钮 `</>` 可切换到「高级筛选编辑器」**，直接写原始语法，可放点选界面无法表达的复杂函数（官方 Views 页 "Advanced filter editor" 一节）。例：
+
+```
+file.backlinks.isEmpty() && file.links.isEmpty()
+```
+
+等价 YAML（直接编辑 `.base`）：
+
+```yaml
+filters:
+  and:
+    - file.links.isEmpty()
+    - file.backlinks.isEmpty()
+```
+
+**孤立文件判定为何绕不开 `file.backlinks`**：反查（`file.hasLink(this.file)`）的前提是有一个固定目标文件；"全局是否有别人链向我"必须逐行核对全库，Bases 公式无跨行 join 能力，故全局孤立检测只能用 `file.backlinks`——官方"能反查就反查"的建议不适用于此场景。量级参考：几千条笔记无感，数万条以上建议改用 Dataview 或一次性插件。
+
 官方对 `file.backlinks` 性能的建议：**反向查询**——把 base 放侧边栏时用 `file.hasLink(this.file)`（逐行判断"该行文件是否链向活动文件"），避免逐行算 backlinks。
 
 ## `this` 的语义（决定 `this.file` 指谁）
@@ -67,12 +86,20 @@
 
 - **字段名与 Dataview 不通用**：`file.outlinks`/`file.inlinks` 是 Dataview 的（见 [Dataview](./Dataview.md)），Bases 用 `file.links`/`file.backlinks`
 - `file.backlinks` 与 `file.properties` **vault 变更后不自动刷新**，需重开 base/视图
+- `![[嵌入]]` 是否计入 `file.links` / `file.backlinks`，官方文档未说明——判断附件是否孤立时需实测（未核验）
 - `file.backlinks` 性能开销大，官方建议能反查就反查
 - `::` 内联字段（Dataview 语法）Bases 不识别，只认 frontmatter（见 [Dataview](./Dataview.md) 注意事项）
 - 公式结果类型由底层数据与函数返回值决定；YAML 中含引号的公式需嵌套引号写法
 
 ## 联动参考
 
-- **[Dataview](./Dataview.md)**：同为"查链接/查属性"场景，但字段命名空间独立（`file.inlinks` vs `file.backlinks`），不可混用
+- **[Dataview](./Dataview.md)**：同为"查链接/查属性"场景，但字段命名空间独立（`file.inlinks` vs `file.backlinks`），不可混用。**全库孤立扫描**（本机已装）：
+
+  ```dataview
+  LIST WITHOUT ID file.link
+  WHERE length(file.inlinks) = 0 AND length(file.outlinks) = 0
+  ```
+
+- **Find orphaned files and broken links**：一次性命令生成孤立文件/坏链/空文件结果文件，可忽略目录与标签（本机未装，见对话研究 2026-10-08）
 - **[obsidian-maps](../仓库研究/obsidian-maps%20研究.md)**：Bases 的地图视图配套插件，依赖 Bases 框架
 - **Backlink Cache**：本记录未核验其补丁是否影响 Bases 的 `file.backlinks`（官方 Bases 文档未提及，不作断言）
