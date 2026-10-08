@@ -10,7 +10,7 @@
 - **Stars / Forks / Open issues**: 1000 / 41 / 149（2026-10-06 查询）
 - **仓库创建**: 2022-04-18（已运行 4 年+，最近提交 2026-09-29，仍在活跃维护）
 - **社区插件市场**: 已收录（id `excalibrain`）
-- **研究日期**: 2026-10-06（基于 README、manifest、语言模块源码与 GitHub API 发版数据；**未逐一核验其全部设置项**）
+- **研究日期**: 2026-10-06（基于 README、manifest、语言模块源码与 GitHub API 发版数据）；**2026-10-08 补充**：`::` 语法详解、画布背景/样式控制（源码 + 本机 data.json 核验）
 
 ## 功能描述
 
@@ -113,6 +113,30 @@ Author:: [[Isaac Asimov]]       → 未登记字段（需加入本体才生效�
 
 其余设置项请以插件内 Settings 面板为准，本记录不臆测。
 
+## 画布背景与样式控制（2026-10-08 补充，源码核验）
+
+**背景由 ExcaliBrain 自己的设置项控制，与 Obsidian 明暗主题无关**：
+
+- **设置路径**：ExcaliBrain 设置 → **「样式」区块 → 第一项「画布颜色」**（`CANVAS_BGCOLOR`，存 `settings.backgroundColor`），默认 **`#0c3e6aff`（深蓝）**；
+- **应用方式**（`src/Scene.ts`）：场景初始化写入 `theme: "light"` + `viewBackgroundColor: settings.backgroundColor`，且**每次渲染**都执行 `updateViewSceneTransient(ea, {appState: {viewBackgroundColor: settings.backgroundColor}})`——背景色完全由该设置决定；
+- **无主题联动选项**：`Settings.ts` 全文没有 theme 相关设置（仅 SVG 导出两处 `withTheme:false`），场景初始化还把 Excalidraw 的 theme 钉死为 `"light"` → **切换 Obsidian 亮/暗主题不会改变 ExcaliBrain 背景**；
+- 设置面板里的节点/链接**预览图也用同一画布颜色渲染**（`updateNodeDemoImg()` 中 `ea.canvas.viewBackgroundColor = settings.backgroundColor`），所以设置预览同样偏暗。
+
+**节点明暗的层叠控制**（「样式」区块，中文标签核验自 `zh-cn.ts`）：样式按顺序应用——①基本节点样式 → ②推断/虚拟节点样式覆盖 → ③具体类型（中心/兄弟/附件/文件夹/标签）；可调项：背景色、背景填充样式、文本色、边框色、字号等。相关标签：`画布颜色`、`基本节点样式`、`中心节点样式`、`推断节点样式`、`虚拟节点样式`、`兄弟节点样式`、`附件节点样式`、`文件夹节点样式`、`标签节点样式`、`颜色`（连线）。
+
+**本机实际值（`法` vault data.json，v0.2.19，即"感觉暗"的直接来源）**：
+
+| 项 | 值 | 效果 |
+| --- | --- | --- |
+| 画布颜色 | `#0c3e6aff`（默认深蓝） | 画布整体暗 |
+| 基本节点样式·背景色 | `#00000066`（黑 40% 透明） | 普通节点叠在深蓝上显暗 |
+| 推断节点样式·背景色 | `#000005b3`（近黑不透明）+ 浅蓝文字 | **最暗的一类节点** |
+| 虚拟节点样式·背景色 | `#ff000066`（红 40% 透明） | 未解析链接节点偏暗红 |
+| 中心节点样式·背景色 | `#B5B5B5`（浅灰）+ 黑字 | 中心节点是亮的 |
+| 基础连线·颜色 | `#696969FF`（灰） | 深蓝底上对比一般 |
+
+**调亮方法**：样式区块改「画布颜色」为浅色（如 `#ffffffff`），再按需改「基本节点样式」「推断节点样式」的背景色/文本色（浅底上记得把推断节点的浅蓝文字 `#95c7f3` 改深，否则看不清）。
+
 ## 安装方式
 
 - 社区插件市场搜索 **ExcaliBrain**（id `excalibrain`）；
@@ -120,8 +144,8 @@ Author:: [[Isaac Asimov]]       → 未登记字段（需加入本体才生效�
 
 ## 注意事项
 
-- **两个 vault 都未安装 ExcaliBrain**（`D:\OneDrive\Obsidian\法` 与 `C:\Users\28050050\Documents\test` 均无），但 Dataview、Excalidraw 已装齐，依赖已满足；
-- `法` vault 的 K-Plex 配置里残留 ExcaliBrain 本体字段（`excalibrainFilepath`、`hierarchy.*`、`primaryTagField`），说明其本体配置源自/兼容 ExcaliBrain 习惯；
+- **两个 vault 现均已安装 ExcaliBrain 0.2.19**（`法` 与 `test`，2026-10-08 实测确认；2026-10-06 首次研究时均未安装）；Dataview、Excalidraw 依赖已装齐（`法` 的 Dataview 为 0.5.68）；
+- `法` vault 的 K-Plex 配置里残留 ExcaliBrain 本体字段（`excalibrainFilepath`、`hierarchy.*`、`primaryTagField`），说明其本体配置源自/兼容 ExcaliBrain 习惯（现已确认该 vault 同时装有 ExcaliBrain，二者可共存）；
 - 界面语言跟随 Obsidian（含简体中文），但**图中渲染的笔记内容/字段名是你自己写的英文字段**时，图里仍会显示英文字段名——翻译只覆盖插件 UI 文案；
 - 需要 Dataview 查询能力支撑，大库性能与 Dataview/Excalidraw 版本相关（未实测）。
 
@@ -139,4 +163,5 @@ Author:: [[Isaac Asimov]]       → 未登记字段（需加入本体才生效�
 - 社区插件清单（community-plugins.json 中 `repo: zsviczian/ExcaliBrain` → id `excalibrain`）
 - 对照数据见 [K-Plex](./K-Plex.md) 研究记录
 - **`::` 语法补充（2026-10-07）**：Dataview 官方文档 Overview（`[key:: value]` Inline Fields 定义）、ExcaliBrain `EXCALIBRAIN_DETAILED_SPECIFICATION.md`（Ontology System / getDVFieldLinksForPage / OntologySuggester）、源码 `src/constants/constants.ts`（DEFAULT_HIERARCHY_DEFINITION 默认本体字段）、`src/Suggesters/OntologySuggester.ts`（FieldSuggester 触发逻辑与 `字段名:: ` 插入）、Obsidian 论坛 2021-04"Native support for Inline properties"帖（证明非 Obsidian 原生）
-- 存疑项：Ontology Suggester 的 `::p`/`::c` 等触发器**默认值**来自规格文档，未从 `Settings.ts` 默认值逐一核验
+- **画布背景/样式补充（2026-10-08）**：源码 `src/Scene.ts`（初始化 `theme:"light"` + `viewBackgroundColor`、渲染时 `updateViewSceneTransient` 写背景）、`src/Settings.ts`（`CANVAS_BGCOLOR` 色选择器、`updateNodeDemoImg` 预览同色、全文无 theme 设置）、`src/lang/locale/zh-cn.ts`（样式区中文标签）、本机 `法` vault `excalibrain/data.json`（0.2.19 与各背景色实际值）与两 vault 插件目录 `Test-Path`（均已安装）
+- 存疑项：Ontology Suggester 的 `::p`/`::c` 等触发器**默认值**来自规格文档，未从 `Settings.ts` 默认值逐一核验（本机 data.json 已确认实际值与规格一致）
