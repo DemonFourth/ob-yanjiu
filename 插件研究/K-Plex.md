@@ -71,16 +71,6 @@ K-Plex 是一个**空间知识导航器**，灵感来自 TheBrain：始终以一
 >
 > 以下分析基于源码（`src/lang/`，与 0.1.0 构建内容一致）。
 
-### 0.1.0 其他重要变化（Release Notes 摘要，2026-10-07）
-
-- **按需索引成为默认**：启动不再等全库索引完成，先处理当前 Plex 与立即需要的信息，搜索/导航/建关系可在索引完成前使用；`Settings → Indexing config` 可切回 Eager 全量索引、调节后台速度（Responsive/Balanced/Faster）、清除索引缓存。
-- **中心可切换为内嵌编辑器**：Markdown 读写、Excalidraw（含图/文切换与缩放适配）、Canvas、图片、网页、视频，周围节点自动让位。
-- **搜索拆成两个**：`F4` 全库搜索（Markdown/附件含孤立文件/Canvas/URL）、`Ctrl+F` 图内查找（可临时过滤并重排布局）。
-- **拖拽建关系**：关系闸门拖到历史/置顶节点直接建关系；可从 Obsidian 文件管理器拖文件进图（拖到中心=跳转，拖到关系区=建关系）。
-- **布局直接可调**：横向/纵向密度、1–3 个父列、子列数、字号、节点最大宽度、标签换行；关系区可拖拽缩放。
-- **ExcaliBrain 迁移增强**：导入保留本体、节点/标签/链接/图样式；**命令 ID 统一改为 K-Plex 规范名，此前绑到旧 ExcaliBrain 命令 ID 的快捷键升级后需重查**。
-- 新增 `About vault` 视图、节点右键 `Open` 子菜单（新标签页/相邻窗格/弹出窗口）；大量移动端/弹出窗口/主题对比度修复。
-
 ### 结论先行
 
 | Obsidian 界面语言 | `getLanguage()` 返回 | K-Plex 界面 |
@@ -106,9 +96,114 @@ K-Plex 是一个**空间知识导航器**，灵感来自 TheBrain：始终以一
 - 上游尚无 `src/lang/zh.ts`；新增需按 `CONTRIBUTING.md` 提 PR、一次性翻译全部 908 条（类型强制，缺一条编译不过），复数形式还需覆盖 `Intl.PluralRules` 要求的类别。
 - 短期只能：把 Obsidian 界面切到繁體中文使用 K-Plex（会得到繁体文案），或接受英文界面。
 
-## 使用该插件新建文件放置在哪里（重点）
+## 0.1.0 使用变化（依据：官方 Release Notes）
 
-**总原则：K-Plex 没有自己的“新建笔记文件夹”设置项**（本地 `data.json` 中无任何 folder 字段，已核对）。落盘位置由**创建入口**决定，共四条路径：
+> **来源**：https://github.com/zsviczian/kplex/releases/tag/0.1.0 —— 2026-10-07 发布，Release Notes 由作者 zsviczian 撰写，2026-10-08 取回原文。以下 1–9 节全部为**该 Release Notes 的转述/归纳**（标注了原文关键措辞）；原文没有提到的升级细节一律放在最后「实测补充」，并注明核验方式，不与官方说明混同。
+
+### 1. 启动与索引：默认按需索引，不再等全库跑完
+
+原文："K-Plex no longer needs to finish processing your entire vault before it becomes useful."
+
+- **按需索引（On-demand）成为默认**：优先处理你正在用的 Plex 和当下动作所需信息，全索引在后台继续；搜索、导航、局部图、关系编辑**在索引完成前即可用**。
+- 可切回 **Eager**（后台跑完全量）；启动极早期就能搜索；缓存图可先显示、后台继续校验；新建/修改笔记不再触发全库重建。
+- 新增 **`Settings → Indexing config`** 三项：`Indexing mode`（On-demand / Eager，**改动后需重启 Obsidian**）、`Background indexing speed`（Responsive 推荐 / Balanced / Faster，立即生效）、`Purge index cache`（含缓存体积估算，**清除后需重启**）。
+- 默认配置 = **On-demand + Responsive**。原文提醒：索引未完成时"部分全局计数与关系会渐进填充"，由索引指示器显示当前状态。
+
+### 2. 中心节点升级为可切换的内嵌编辑器
+
+- 中心不再只是"代表当前笔记的节点"，可在**紧凑节点 ↔ 内嵌 Obsidian 编辑器**之间切换（Markdown 阅读/编辑、Excalidraw 图↔文切换与缩放适配、Canvas 文件、图片 contain-fit、网页、视频感知布局）。
+- 周围的 Plex 会自动为编辑器让位（含调整大小/展开时）；从内嵌内容点开的链接继续遵循 K-Plex 导航与 Obsidian 标签页/窗格行为。
+
+### 3. 搜索拆成两个（互相独立）
+
+| 入口 | 范围 | 能力（原文要点） |
+| --- | --- | --- |
+| **Vault search — `F4`** | 全库（不局限于已索引的 Plex） | Markdown、附件（含孤立文件）、Canvas、URL、URL 别名 |
+| **Find in Plex — `Ctrl/Cmd+F`** | 仅当前屏幕上的图 | 找显示中的笔记名与本体字段名、可选包含文件路径、揭示滚动区域里的匹配、`Enter`/`Shift+Enter` 跳转、**临时过滤匹配笔记并围绕中心重排** |
+
+原文："finding something locally no longer changes your main navigation search."
+
+### 4. 建关系更少弹窗（拖拽工作流）
+
+- 拖**关系闸门**到历史节点/置顶笔记 → 直接建关系；拖**节点主体**到历史/置顶 → 弹出选关系类型。
+- 从 Obsidian 文件管理器**拖文件进 K-Plex**：拖到中心=打开该笔记，拖到关系区=建关系；合法放置目标会高亮。
+- 索引进行中仍可编辑关系，unlink 立即可用；可见节点的方向性关系计数更准确。
+- Add Link / Add Child 对话框**桌面端可拖动**。
+
+### 5. 导航改进
+
+- 从文件管理器拖 Markdown 笔记到 K-Plex → 成为中心。
+- 节点右键新增 **`Open` 子菜单**：已存在标签页 / 新标签页 / 相邻窗格 / 弹出窗口。
+- 修复"标签组内最近标签页同步"；URL 节点遵循 Obsidian Web Viewer/浏览器偏好、**触摸双击打开**；新增 **`About vault`** 视图（vault 与索引信息）。
+
+### 6. 布局直接在图上调节
+
+- 新控件：横向密度、纵向密度、**1–3 个父列**、子列数、基础字号、节点最大宽度、标签换行、更灵活的长/双行标签。
+- **关系区边界拖拽即缩放**；`Area settings` 可为所有区域（含空区域）暴露缩放手柄。
+- 过滤器与 Graph Lenses 可重新定位；Plex Find 的过滤可临时隐藏不匹配节点并重排。
+
+### 7. 多语言（详见上文「汉化情况」）
+
+原文列出：German、French、Spanish、Dutch、Japanese、**Traditional Chinese**、Russian；不支持的语言回退英文。
+
+### 8. ExcaliBrain 迁移增强（替代性的官方依据）
+
+原文："The remaining ExcaliBrain compatibility path has been cleaned up and focused on what is useful when moving to K-Plex."
+
+- 导入保留：本体配置、节点样式、**基于标签的节点样式**、关系/链接样式、相关图形样式；导入的样式在 K-Plex 样式管理器里可见可编辑。
+- K-Plex 自身的 UI/导航/编辑器/索引偏好**不会被 ExcaliBrain 设置覆盖**。
+- **命令统一为 K-Plex 规范 ID**，原文明确提醒："If you previously assigned hotkeys to legacy ExcaliBrain command IDs, review your Obsidian hotkey settings after upgrading."
+
+### 9. 修复与打磨（原文清单摘录）
+
+索引进行中的图形稳定性、可见节点样式恢复（含 Excalidraw 样式）、高引用 URL 的闪烁减少、索引缓存恢复可靠性、触摸交互一致性、图片缩略图、Canvas 缩放、工具栏换行与主题对比度、实时关系计数与过滤、大量移动端/平板/Sidecar/弹出窗布局修复。
+
+### 实测补充（源码核验，Release Notes 未言明的升级细节）
+
+> 核验方式：克隆上游 tag `0.0.5` 与 `0.1.0` 做 `git diff`（136 文件，+45,939/−6,632 行）+ 下载 release 构建产物检查。**以下条目不是官方 Release Notes 内容**。
+
+1. **命令 ID 改名对照**（Release Notes 只提醒"要重查快捷键"，具体 ID 来自源码 diff）：
+   | 0.0.5 旧 ID | 0.1.0 新 ID |
+   | --- | --- |
+   | `excalibrain-start` | `kplex-start` |
+   | `excalibrain-rebuild-index` | `kplex-rebuild-index` |
+   | `excalibrain-focus-active-note` | `kplex-focus-active-note` |
+   | — | `kplex-copy-index-diagnostics`（新增） |
+   `kplex-open-popout` / `kplex-open-sidepanel` / `kplex-search` / `kplex-sync-tab-from-plex` / `kplex-sync-plex-from-tab` 不变。
+2. **设置文件迁移**（`src/settings.ts` 迁移函数）：`excalibrainFilepath` 字段被剥离（视为 legacy 丢弃）；旧 `compactingFactor` 映射为新键 `horizontalCompactingFactor`（横纵密度自此分离）；新增 `indexingMode` / `indexingThrottle` / `baseFontSize`（默认 12.4）/ `wrapNodeLabels` / `centralNodeMarkdownMode` / `maxWidth`（默认 286，中心 370）等键。
+3. **内嵌编辑器默认关闭**：`embedCentralNode` 对已有用户按 `old.kplexInitialized ? Boolean(old.embedCentralNode) : false` 迁移——即老用户升级后**仍是关闭状态，需手动在设置里开启**。
+4. **`documentSyncMode`（off/recent/pinned）语义与位置完全不变**（`main.ts` 同步闸门逻辑 0.1.0 仍在），上文「常见问题」的排查在 0.1.0 依旧适用。
+5. **繁体语言包确实在 release 构建里**：0.1.0 `main.js`（2,022,249 字节）含 `zh-tw` 键与 `getLanguage()`，语言文本以 `\uXXXX` 转义存储（解码得 CJK 10,545 字、假名 8,164 字，繁体字在、简体字不在）——详见「汉化情况」。
+6. **kplex 源码无 Siblings 概念**：`git grep -i sibling 0.1.0 -- src/` 零命中；`renderSiblings`/`siblingNodeStyle` 只作为 ExcaliBrain 遗留键出现在导入逻辑里。此点用于下节与 ExcaliBrain 的对比。
+
+## 能否替代 ExcaliBrain（2026-10-08 对比）
+
+> 两侧信息均取自官方一手材料：K-Plex 行 = 0.1.0 官方 Release Notes + 本文件前文实测；ExcaliBrain 行 = 其仓库 README 与 manifest（2026-10-08 取回，另见 [ExcaliBrain.md](./ExcaliBrain.md)）。结论为在这些事实之上的判断。
+
+| 维度 | K-Plex 0.1.0 | ExcaliBrain 0.2.19 |
+| --- | --- | --- |
+| 关系模型 | 上/下/左（Friend+Jump）/右（Challenger）/前/后 **6 类** | README 明确 **5 类**：Children / Parents / Friends / Other Friends（右侧横向）/ **Siblings** |
+| 推断规则 | 前向→child、反链→parent、互链→friend（见「关系语义速查」） | README：同左，另加 **父的子 = Siblings** |
+| 关系字段来源 | 自解析 Dataview 风格 `::` 内联字段 + frontmatter + 标签 + 链接，**无需装 Dataview** | README 前置条件：**Dataview 与 Excalidraw 都必装**；关系来自 dataview 字段、标签、YAML |
+| 渲染方式 | 自带渲染器，固定方位自动布局（0.1.0 的拖拽用于建关系，未提供节点自由摆放） | Excalidraw 画布；manifest 描述自称 "editable graph view"（自由摆放程度未核实） |
+| 0.1.0 带来的替代筹码 | F4 全库搜索、图内 Find、内嵌中心编辑器、按需索引、布局直调、Graph Lenses/Sidecar、移动端布局 | —（0.2.19 仍聚焦关系图本体 + Hover Editor 集成） |
+| 中文界面 | **繁中**（0.1.0 起），**无简体** | **简体 + 繁中**（24 语言，`src/lang/locale/zh-cn.ts` 已核） |
+| 成熟度 / 风险 | 项目 2.5 周，0.1.0 属早期；README 警告"可能改动 vault、先备份"（0.0.5 时读取） | 2022-04 创建、1000 stars、0.2.19 于 2026-09-29 发布，持续维护 |
+| 迁移路径 | Release Notes 第 8 节：导入保留本体/节点/标签/链接样式，K-Plex 本地偏好不被覆盖，可双装共存 | 被迁移方 |
+
+### 结论
+
+**核心关系导航能力已经可以替代**：本体字段、推断规则、标签样式、导入迁移在 0.1.0 全部齐备——官方原话是把 ExcaliBrain 兼容路径"清理并聚焦于迁移到 K-Plex 时有用的部分"，且不再需要 Dataview + Excalidraw 两个前置插件；搜索/编辑/索引体验全面领先。作者的定位也很清楚：ExcaliBrain 是被迁移对象，K-Plex 是主线。
+
+**三个仍不等价的点**（决定你是否立刻停用 ExcaliBrain）：
+
+1. **Siblings 视角缺失**——kplex 源码零命中（见实测补充 6），"父的子互为兄弟"的外围区域没有对应物；
+2. **简体中文界面**——kplex 只有繁中，简体回退英文；
+3. **成熟度差一个量级**——4 年打磨 vs 2.5 周新项目，稳定性与数据安全风险不在同一档（官方仍建议备份后使用）。
+
+**建议**：升级 0.1.0 后**先双装试用**（官方明确支持共存），以 K-Plex 当主视图跑 1–2 周；若你不依赖 Siblings 区、接受繁体/英文界面、期间无异常，再停用 ExcaliBrain；否则保留它作对照与回退。
+
+## 使用该插件新建文件放置在哪里（重点）
 
 ### 路径 1：关系对话框的“新建笔记”（最常用）
 
