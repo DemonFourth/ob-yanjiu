@@ -46,6 +46,7 @@
 
 - 运行 `Lint all files` 会执行**所有已启用规则**（不仅时间戳），可能大规模改写全库文件，建议先预览 diff（`enableDiffPreviewView` 已开）。
 - `created`/`modified` 与 Dataview/Bases 的 `file.ctime`/`file.mtime` 同源（Obsidian 核心文件系统时间），但前者会写入 YAML，后者只读取不写文件。
+- **跨设备同步**（本 vault 位于 OneDrive）：文件被下载/复制到新设备时，本地文件系统的创建时间通常被重置为「落地」时刻（实测全库 999 个文件创建时间落在 2025-08-19 同一天，即导入/同步重置创建时间的实证），故各设备 ile.stat.ctime 可能不同，而 frontmatter 文本随同步共享。本机 Linter 配置为 date-created-source-of-truth: file system 且编辑后 5 秒触发规则：在某台设备上编辑会把 created 覆盖为该设备本地创建时间并同步回其他设备（后写者胜）。如需跨设备保持 created 稳定，建议把来源改为 rontmatter 并在首次写入时填好期望日期。
 
 ## 关联
 
