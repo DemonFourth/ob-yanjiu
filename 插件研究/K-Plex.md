@@ -294,6 +294,34 @@ README 只给了方位表，语义要从本体默认字段与前代 ExcaliBrain 
 - 父的子 = **siblings**（外围区域）；
 - 同一篇笔记同时命中多个角色字段 → 冲突时**横向按 friend 呈现**（`en.ts` L4041），且 frontmatter 字段优先于正文字段。
 
+### 关系是否必须靠正文 `key:: value` 标明（否，共 9 种来源）
+
+> 依据：上游 `src/core/graph/evidence.ts` L8-17（`EvidenceSourceKind` 定义）、`src/core/graph/compiler.ts` L433-591、`resolver.ts` L248-259、README L123；克隆于 0.1.0 tag 之后 1 提交（2026-10-08 核验）。
+
+**结论：不是必须。** `key:: value`（正文内联字段）只是 9 种关系证据来源之一（`inline-ontology`）：
+
+| 来源（sourceKind） | 写法/产生方式 | 关系类型 |
+| --- | --- | --- |
+| `obsidian-link` | 普通 `[[双链]]` | **推断**：A 链到 B → A 是 B 的 child；互链 → friend |
+| `unresolved-link` | 未解析链接 / 占位符 | 推断 |
+| `frontmatter-ontology` | YAML 属性，如 `Parent: [[笔记]]` | 定义（**优先级最高**） |
+| `inline-ontology` | 正文 `key:: value` | 定义 |
+| `body-url` | 正文 URL | 推断 |
+| `date-property` | 日期属性（解析到日记） | 推断 |
+| `file-tree` | 文件夹位置本身（folder→文件 = child） | 定义 |
+| `tag-tree` | 标签层级、标签成员 | 定义 |
+| `url-origin` | URL 来源节点 | 推断 |
+
+README L123 原话："A visible connection may come from YAML properties, body fields, ordinary links, folder/tag structure, URLs, dates, or other supported sources."
+
+要点：
+
+1. **UI 建关系不碰正文**：拖闸门/命令面板/右键创建的关系由 `main.ts` `writeRelationship()` → `relationshipMetadataWrite.ts` L118 `app.fileManager.processFrontMatter()` **自动写进 YAML frontmatter**，字段名取 `relationDefaultFields`（默认 Parent/Child/Friend/Challenger/Previous/Next），新增属性追加在属性列表末尾。
+2. **只靠双链即可出图**：无任何字段时按推断规则显示；默认 forward→child（`inverseInfer: false`）、互链 → friend（`resolver.ts` L258 `bidirectional-inferred`）；设置 `inferAllLinksAsFriends: false`（默认）表示不把普通链接全当 friend——三项均见 `settings.ts` L253-254。
+3. **YAML 比正文 `::` 权威**：`evidence.ts` L495 `applyOntologyPrecedence()` —— 同一对笔记冲突时 frontmatter 胜出，正文 inline 证据保留但被标记 suppressed（`frontmatter-overrides-body-ontology`）。
+4. **`key:: value` 实际只出现在两种场景**：手工书写或编辑器 OntologySuggester（`OntologySuggester.ts` L91 插入 `field:: `）；ExcaliBrain 遗留正文字段（K-Plex 自带解析，无需 Dataview）。
+5. **本 vault 限制**：`showFolderNodes`/`showTagNodes` 均为 `false`，`file-tree`/`tag-tree` 两类来源当前不生效；实际可用的是 双链推断 + YAML 属性 + 正文 `::` + URL。
+
 ### 自定义字段映射
 
 `Settings → K-Plex → Ontology → Relationship fields`（对应 `hierarchy.leftFriends` / `hierarchy.rightFriends` 两个多行文本框，一行一个字段名、按行优先级匹配）。你 vault 里已按 ExcaliBrain 习惯配置好了（左：advantages/alternatives/pros/similar/supports/Jump…；右：cons/disadvantages/missing/opposes）。
@@ -373,5 +401,6 @@ README 只给了方位表，语义要从本体默认字段与前代 ExcaliBrain 
 ## 资料来源
 
 - 上游 README、`docs/LOCALIZATION.md`、`docs/ARCHITECTURE.md`、`src/main.ts`、`src/lang/*`（`en.ts`/`zh-TW.ts`/`index.ts`/`catalog.ts`）、`src/ui/CreateFolderNoteModal.ts`、`src/ui/NewRelatedNoteModal.tsx`、`src/ui/PlexGraph.tsx`
+- 关系来源核验（0.1.0+1 提交克隆，2026-10-08）：`src/core/graph/evidence.ts`（9 种 sourceKind、frontmatter 优先级）、`src/core/graph/compiler.ts`（各来源如何落成证据）、`src/core/graph/resolver.ts`（双链推断判定）、`src/adapters/obsidian/relationshipMetadataWrite.ts`（UI 建关系写 frontmatter）、`src/editor/OntologySuggester.ts`、README L123
 - 本地实际文件：`.obsidian/plugins/k-plex/manifest.json`、`data.json`、`.obsidian/app.json`（`newFileLocation`/`newFileFolderPath`）
 - Obsidian 官方：`getLanguage()` API 文档、obsidianmd/obsidian-translations 语言表
