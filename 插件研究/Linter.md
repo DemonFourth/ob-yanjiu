@@ -20,10 +20,10 @@
 "date-modified-key": "modified",   // 写入的键名
 "format": "YYYY-MM-DD HH:mm",      // 时间格式
 "convert-to-utc": false,
-"date-created-source-of-truth": "file system",
+"date-created-source-of-truth": "frontmatter",
 // 创建时间来源：file system（用文件系统创建时间）| frontmatter（frontmatter 已有值则保留）
 "date-modified-source-of-truth": "user or Linter edits",
-"update-on-file-contents-updated": "after 5 seconds"   // 内容变更后延时多久更新
+"update-on-file-contents-updated": "after 1 minute"   // 内容变更后延时多久更新
 ```
 
 其它顶层设置（本机）：
@@ -47,6 +47,40 @@
 - 运行 `Lint all files` 会执行**所有已启用规则**（不仅时间戳），可能大规模改写全库文件，建议先预览 diff（`enableDiffPreviewView` 已开）。
 - `created`/`modified` 与 Dataview/Bases 的 `file.ctime`/`file.mtime` 同源（Obsidian 核心文件系统时间），但前者会写入 YAML，后者只读取不写文件。
 - **跨设备同步**（本 vault 位于 OneDrive）：文件被下载/复制到新设备时，本地文件系统的创建时间通常被重置为「落地」时刻（实测全库 999 个文件创建时间落在 2025-08-19 同一天，即导入/同步重置创建时间的实证），故各设备 ile.stat.ctime 可能不同，而 frontmatter 文本随同步共享。本机 Linter 配置为 date-created-source-of-truth: file system 且编辑后 5 秒触发规则：在某台设备上编辑会把 created 覆盖为该设备本地创建时间并同步回其他设备（后写者胜）。如需跨设备保持 created 稳定，建议把来源改为 rontmatter 并在首次写入时填好期望日期。
+
+## 报错排查：`date-created-source-of-truth: frontmatter` 下格式化报「无法解析或确定……创建日期」
+
+> 报错原文：`Error "YAML 时间戳" encountered an 未知错误: 无法解析或确定'undefined'中的创建日期''的格式，创建日期未进行修改`（堆栈 `at Zt.handleDateCreatedValue`）
+
+### 触发机制（v1.33.0 源码实测）
+
+`handleDateCreatedValue` 的三个分支（正则用模板字面量构造，`key` 即 `date-created-key`，本 vault 为 `created`）：
+
+1. 无键但有同键空行（`\ncreated:[ \t]*\n`）→ 填充时间，正常；
+2. **键值行存在**（正则 `\ncreated: [^\n]+\n` 匹配成功）→ 走 frontmatter 模式校验：
+   - 用 moment-parseformat 探测已有值格式 `p`；
+   - 若 `source == "frontmatter" && 配置格式(YYYY-MM-DD HH:mm) !== p`，再尝试 `parseValueToCurrentFormatIfPossible`（moment 严格解析 + 格式探测）；
+   - **解析不出 → `throw`**（即本报错），且不修改该日期；
+3. 无键 → 插入 `created: <文件系统创建时间>`，正常。
+
+### 报错文本中 `'undefined'` 和 `''` 的来源
+
+- `{DATE}` = 从 frontmatter 提取的 `created` 键值。显示为 `undefined` 说明**当时 `created:` 键的值本身无法解析/为空**（JS `undefined` 被模板替换为字符串）。
+- `{FILE_NAME}` = `options.fileName`。**安装版 main.js 实测：yaml-timestamp 在 `runAfterRegularRules` 阶段执行时（`Zt.applyIfEnabled(i,e.settings,this.disabledRules,{fileCreatedTime…,fileModifiedTime…,currentTime,alreadyModified,locale})`），调用方没有传 `fileName`**，故此处占位符被替换为 `undefined`/空（报错里显示为 `''`）。这是 v1.33.0 的实现遗留，与用户文件无关。
+
+### 报错触发时文件内容推测
+
+- 记录.md 当前 frontmatter **没有 `created` 键**（只有 Templater 旧字段 `date created` / `date modified`），按其内容走的是分支 3（插入），**理论上不应抛错**——报错说明**触发瞬间文件里存在无法解析的 `created:` 键值**（如 `created: undefined`、`created:` 后跟非日期文本等），或属性面板/其他插件写入过脏值。
+- 全库扫描（2544 个 md，142 个含 `created:` 键）发现 2 个「必炸」文件：
+  - `Learning Note Template.md`：`created: {{date:YYYY-MM-DD}}`（Templater 未渲染占位符）
+  - `timeline callout….md`：`created:: "2022-04-05 10:24:09"`（带引号字符串值）
+  这两个文件在 frontmatter 模式下被 lint 必然触发同款报错。
+
+### 建议
+
+1. **想保留原文档日期 + 让报错消失**：把 Templater 旧字段的日期值（`YYYY-MM-DD HH:mm:ss` 后带中文「星期四 晚上」等）迁移/清洗为可解析的 `created` 值，或删掉模板占位符行；否则 frontmatter 模式会持续报错。
+2. **只想让 YAML 统一显示时间**：改回 `date-created-source-of-truth: "file system"`，由 Linter 用文件系统时间写入（会覆盖旧值，注意 OneDrive 跨设备创建时间重置问题，见下）。
+3. **报错是「当前文件格式化」操作触发**：可在设置中把 `update-on-file-contents-updated` 调大/关闭，避免编辑后自动触发整文件 lint。
 
 ## 关联
 
