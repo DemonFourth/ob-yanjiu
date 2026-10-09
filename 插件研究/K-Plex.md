@@ -398,9 +398,43 @@ README L123 原话："A visible connection may come from YAML properties, body f
 
 **跟随模式的生效条件**（源码 L301-302、L2037-2038）：K-Plex 视图必须可见；目标笔记已被 K-Plex 索引（刚新建/改名的笔记索引未跟上时会暂时不跟随，可用工具栏刷新或 Rebuild index）；文件需打开在「最近的文档标签页」中（正常切标签页都算，点 K-Plex 视图内部不算）；启动初始化期间与「刚从 K-Plex 打开文件后」有短暂抑制，避免来回抖动。
 
+## 常见问题：移动文档到其它目录后，K-Plex 中对应文档无法展开
+
+**先说结论：不是某个开关没开。** K-Plex 没有类似 Obsidian「总是更新链接」的对应设置——它不读 Obsidian 的 `alwaysUpdateLinks`/`newLinkFormat`（源码 grep 零引用），也不依赖 Obsidian 改双链文本；移动文件后 K-Plex 靠监听 Obsidian 的 `vault.on("rename")` 事件自动做路径重映射，无需链接更新。Obsidian「总是更新链接」只管正文 `[[双链]]` 文本改写，跟 K-Plex 图索引是否跟上文件移动是两回事。
+
+源码链路（已核对上游 main，0.1.0+13 提交克隆）：
+
+- `src/main.ts` L747-782 `vault.on("rename")`：TFile → 调 `index.renameFile(oldPath, renamed)`，同时 `remapNavigationPaths`（L639，重映射 `lastActivePath`/`sidecarLastFilePath`/`navigationHistory`/`pinnedNodes` 等持久化路径）；TFolder → `index.renameFolder` 批量处理整棵子树，失败才回退 `scheduleRebuild("vault:rename-folder-failed")`；
+- `src/index/GraphIndex.ts` L5659 `renameFile` / L5735 `renameTreeEndpoint`：O(degree) 的路径重映射（重映射该页的 `path`/`file`/`neighbours`、证据桶、搜索条目、字段缓存、指纹、目录入口、快照持久化），不触发全库重建、不重读 Markdown；注释明确「path changes should not invalidate note-owned ontology/body evidence」；
+- 中心页身份跟踪 `src/ui/App.tsx` L287-307：按 **TFile 对象身份**（而非字符串路径）跟踪中心，rename 后 Obsidian 保留同一 TFile 对象身份，索引发布后中心自动 adopt 新路径；L361-365：中心缺失时经 `resolveNavigationFallbackPath` 回退（历史条目 → vault 根 `folder:/`）。
+
+**那「无法展开」是什么导致的？** K-Plex 的「展开中心节」（`graph.expandSections`，把 Markdown 标题展开成临时子节点）的判定函数是 `src/index/SectionExpansion.ts` L53 `canExpandCentralSections(page, centerPath)`：
+
+```
+Boolean(page && page.path === centerPath && !page.transient && page.file?.extension === "md")
+```
+
+即中心页必须满足：存在、路径与当前 activePath 严格一致、非临时节点（如 section/placeholder）、且绑定的 TFile 是真实 `.md`。右键菜单里「展开节」入口的条件在 `src/ui/PlexGraph.tsx` L3410：`isCenter && isMarkdown && persistent && !page.transient && canExpand && !centralEditorAvailable`。任何一项不满足，右键「展开」入口就消失——这就是「无法展开」的直接原因。
+
+移动文件后最常见的触发顺序：
+
+1. **索引没跟上**（最可能）：`on-demand` 索引模式下（本 vault 即 `indexingMode: on-demand`），rename 触发的重映射会排入后台，若此时中心页在快照里是「旧路径已删、新路径未发布」的中间态，`index.get(activePath)` 拿不到匹配页 → `exactPage` 为空 → 回退到 fallback（历史或 `folder:/`）→ 中心页不是那个文档 → `canExpand` 为 false。
+2. **中心回退到了旧路径**：`remapNavigationPaths` 在 rename 事件成功时同步更新了 `lastActivePath`，但如果该文件是**在 Obsidian 关闭期间**被移动（比如手动拖文件、OneDrive 同步、或跨应用移动），K-Plex 启动恢复快照时检测到 `persistedPhysicalPaths` 与当前物理文件清单不一致，诊断码 `possible-file-rename`（`GraphIndex.ts` L3824），快照降级为「增量恢复」而非 fresh，此时该文档节点可能尚未重建。
+3. **该文档在移动后不是中心**：你移动文档后如果当前 K-Plex 中心是别的节点，「展开」本来就只能作用在中心节点上；文档只是普通节点，右键菜单里没有「展开」项，这是正常行为而非 bug。
+
+**排查/解决路径（按性价比排序）：**
+
+1. 先执行命令 **`Rebuild K-Plex index`**（命令 ID `kplex-rebuild-index`，对应源码 `operation("index.rebuild", ...) main.ts` L1472）强制全量重建，或工具栏刷新；然后重新单击该文档节点设为中心，看「展开」入口是否恢复。
+2. 若仍不行，确认该文档是否已被 K-Plex 识别为「被索引」：搜索框（`kplex-search`，全库文件搜索）能否搜到它；搜不到说明索引确实没跟上，等后台 indexUpdateInterval（默认 60s）或手动 Rebuild。
+3. 确认该文档当前是中心：在 K-Plex 里双击该节点，或用命令 `kplex-focus-active-note` / `kplex-sync-plex-from-tab`（见上一个常见问题章节的三个命令）。只有「当前中心」才可能出现「展开」入口。
+4. 若文档是从 OneDrive / 手动拖拽移动到其它目录的，且 Obsidian 重启过，检查 K-Plex 工具栏「索引状态」（点 i 图标看详情）是否有 `possible-file-rename` / `missing-file-binding` 诊断码，有则 Rebuild。
+
+**相关设置项：** `indexUpdateInterval`（默认 60000ms，设置里改小可让后台刷新更快跟上 rename 类事件，但对手动拖文件场景无效）；`indexingMode`（on-demand 时全库索引是渐进填充，刚移动的文档可能尚未被扫描）；`documentSyncMode`（off/recent/pinned，决定 K-Plex 中心是否跟随笔记标签页，与「展开」无直接关系但影响你是否需要手动点节点设中心）。
+
 ## 资料来源
 
 - 上游 README、`docs/LOCALIZATION.md`、`docs/ARCHITECTURE.md`、`src/main.ts`、`src/lang/*`（`en.ts`/`zh-TW.ts`/`index.ts`/`catalog.ts`）、`src/ui/CreateFolderNoteModal.ts`、`src/ui/NewRelatedNoteModal.tsx`、`src/ui/PlexGraph.tsx`
+- 移动文档后无法展开排查（0.1.0+13 提交克隆，2026-10-09）：`src/main.ts` L747-782（`vault.on("rename")`）、L639（`remapNavigationPaths`）、`src/index/GraphIndex.ts` L5659/L5735（`renameFile`/`renameTreeEndpoint`）、L5858（`renameFolder`）、L3824（`possible-file-rename` 诊断码）、`src/index/SectionExpansion.ts` L53（`canExpandCentralSections`）、`src/ui/PlexGraph.tsx` L3410（右键「展开」入口条件）、`src/ui/App.tsx` L287-307/L361-365（中心身份跟踪与缺失回退）、`src/settings.ts` L286（`indexUpdateInterval` 默认值）、`src/main.ts` L1472（`index.rebuild` 命令）
 - 关系来源核验（0.1.0+1 提交克隆，2026-10-08）：`src/core/graph/evidence.ts`（9 种 sourceKind、frontmatter 优先级）、`src/core/graph/compiler.ts`（各来源如何落成证据）、`src/core/graph/resolver.ts`（双链推断判定）、`src/adapters/obsidian/relationshipMetadataWrite.ts`（UI 建关系写 frontmatter）、`src/editor/OntologySuggester.ts`、README L123
 - 本地实际文件：`.obsidian/plugins/k-plex/manifest.json`、`data.json`、`.obsidian/app.json`（`newFileLocation`/`newFileFolderPath`）
 - Obsidian 官方：`getLanguage()` API 文档、obsidianmd/obsidian-translations 语言表
