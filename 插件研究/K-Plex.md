@@ -378,6 +378,19 @@ README L123 原话："A visible connection may come from YAML properties, body f
 - **Obsidian Bases**：Graph Lenses 的可视化构建器交互（字段-运算符-值）明确借鉴 Bases，但无功能依赖。
 - 与 [Canvas Enhance](./Canvas%20Enhance.md)、[Advanced Canvas](./Advanced%20Canvas.md) 等 Canvas 类插件无直接联动（K-Plex 只把 Canvas 文件当作可搜索/可显示的节点）。
 
+## 常见问题：边（连线）上没有关系文字
+
+**原因：「显示关系标签」开关默认关闭（`baseLinkStyle.showLabel` 源码默认值 `false`，`src/settings.ts` L41），且通用 6 关系类型名字被内置屏蔽。** 源码链路（0.1.0+13 提交克隆）：
+
+- `src/ui/PlexGraph.tsx` L635：`const label = style.showLabel ? relationLabel(edge.typeDefinition) : null` —— 开关关着时边上直接不渲染文字；
+- 即使开关打开，`relationLabel()`（L372-376）会把 `GENERIC_RELATION_LABELS`（L127-134，含 parent/child/friend/challenger/previous/next 以及 folder-tree / tag-tree / inferred-link / attachment 等内置名）静默返回 null —— 只有**你重命名过、非通用自定义名**的本体字段（如 `hierarchy.parents` 填 `部署于`）才会在边上显示文字。
+
+**开关位置（已更正，非「UI」分组）**：`Settings → K-Plex → Visual styling → Link styling 子页 → Link appearance 区块 → "Show relationship labels"`（`src/settings.ts` L1980-2044）。同分组还有「Relationship label color / size」可一起调。
+
+**边上你看到的 `○ 0` / `○ 1` / `○ 9` 不是关系标签**，是节点连接端口（gate）旁的「该方向当前可见关系数量」，由 `showNeighborCount`（默认 true，`src/settings.ts` L308；源码 `src/ui/ThoughtNode.tsx` L238）渲染，受 `Plex behavior → Content visibility → Gate counts` 开关控制（L1890），与「边上有没有文字」无关。
+
+**让线上有文字的唯一正确做法**：`Settings → K-Plex → Ontology → Relationship fields` 里把某方向的字段（`hierarchy.parents` / `hierarchy.children` / `hierarchy.leftFriends` / `hierarchy.rightFriends` / `hierarchy.previous` / `hierarchy.next`）填上自定义词（如「部署于」「依赖」「包含」），同时在笔记 frontmatter 或正文里实际写对应字段（`部署于:: xxx` 或 YAML `部署于: xxx`），K-Plex 识别到后才会在该条关系边上显示那个词；通用 6 类型永远显示不出来（设计屏蔽，非 bug）。
+
 ## 常见问题：切换/打开其它笔记后，K-Plex 中心不动，一直是第一次打开的那篇
 
 **原因：笔记标签页同步 = off（默认值），属设计行为，不是 bug。** 你本地 `data.json` 中 `documentSyncMode: "off"`（同时 `followActiveFile: false`、`autoOpenCentralDocument: false`，三者由同一开关联动写入）。
@@ -435,6 +448,7 @@ Boolean(page && page.path === centerPath && !page.transient && page.file?.extens
 
 - 上游 README、`docs/LOCALIZATION.md`、`docs/ARCHITECTURE.md`、`src/main.ts`、`src/lang/*`（`en.ts`/`zh-TW.ts`/`index.ts`/`catalog.ts`）、`src/ui/CreateFolderNoteModal.ts`、`src/ui/NewRelatedNoteModal.tsx`、`src/ui/PlexGraph.tsx`
 - 移动文档后无法展开排查（0.1.0+13 提交克隆，2026-10-09）：`src/main.ts` L747-782（`vault.on("rename")`）、L639（`remapNavigationPaths`）、`src/index/GraphIndex.ts` L5659/L5735（`renameFile`/`renameTreeEndpoint`）、L5858（`renameFolder`）、L3824（`possible-file-rename` 诊断码）、`src/index/SectionExpansion.ts` L53（`canExpandCentralSections`）、`src/ui/PlexGraph.tsx` L3410（右键「展开」入口条件）、`src/ui/App.tsx` L287-307/L361-365（中心身份跟踪与缺失回退）、`src/settings.ts` L286（`indexUpdateInterval` 默认值）、`src/main.ts` L1472（`index.rebuild` 命令）
+- 边上无关系文字排查（0.1.0+13 提交克隆，2026-10-10）：`src/settings.ts` L41（`baseLinkStyle.showLabel` 默认 `false`）、L1890（`showNeighborCount` gate 计数开关）、L2044（「Show relationship labels」设置项位置）；`src/ui/PlexGraph.tsx` L127-134（`GENERIC_RELATION_LABELS` 屏蔽清单）、L372-376（`relationLabel`）、L635（边标签渲染入口）、`src/ui/ThoughtNode.tsx` L238（gate 计数渲染）
 - 关系来源核验（0.1.0+1 提交克隆，2026-10-08）：`src/core/graph/evidence.ts`（9 种 sourceKind、frontmatter 优先级）、`src/core/graph/compiler.ts`（各来源如何落成证据）、`src/core/graph/resolver.ts`（双链推断判定）、`src/adapters/obsidian/relationshipMetadataWrite.ts`（UI 建关系写 frontmatter）、`src/editor/OntologySuggester.ts`、README L123
 - 本地实际文件：`.obsidian/plugins/k-plex/manifest.json`、`data.json`、`.obsidian/app.json`（`newFileLocation`/`newFileFolderPath`）
 - Obsidian 官方：`getLanguage()` API 文档、obsidianmd/obsidian-translations 语言表
