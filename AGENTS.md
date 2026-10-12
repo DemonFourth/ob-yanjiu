@@ -56,6 +56,7 @@ Obsidian-chajian/
 - [Dataview](./插件研究/Dataview.md) — Vault 元数据索引与查询引擎（DQL/内联/JS 三种查询），**`key:: value` Inline Fields 内联字段语法的定义方**（`::` 非 Obsidian 原生），ExcaliBrain 的硬依赖；本机 0.5.68、最新 0.5.70
 - [Bases](./插件研究/Bases.md) — Obsidian 核心数据表插件（`.base` 文件），file 属性体系（出链 `file.links`、入链 `file.backlinks`）与 Dataview 字段名不通用，`this` 三种指向语义，孤立文件筛选写法
 - [Linter](./插件研究/Linter.md) — 笔记格式化工具，本机 v1.33.0；`yaml-timestamp` 规则把文件系统创建/修改时间写入 frontmatter（本 vault：`created`/`modified` 键、`YYYY-MM-DD HH:mm` 格式、内容变更后 1 分钟更新），`created` 即文件落盘时间（复制/导入会重置），与原文档手工记录日期可不一致；`date-created-source-of-truth` 设为 `frontmatter` 时，若文件里 `created:` 值不可解析（如 Templater 未渲染占位符 `{{date:YYYY-MM-DD}}`、带引号字符串）会报「无法解析或确定……创建日期」错误
+- [Section Reader](./插件研究/Section%20Reader.md) — 按根级 `---` 分隔线把长笔记切成卡片逐段阅读，不拆文件；v0.3.1 起聚焦叠加在原生 Markdown 视图上，可选原生编辑（Templater 兼容）；仅 1 个设置项，内置中文，无默认快捷键，要求 Obsidian ≥ 1.8.7
 
 ## 已研究仓库
 
