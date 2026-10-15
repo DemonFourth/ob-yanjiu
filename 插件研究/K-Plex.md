@@ -260,6 +260,26 @@ K-Plex 是一个**空间知识导航器**，灵感来自 TheBrain：始终以一
 有：**0.1.1 的键盘动作系统 + 全屏/Zen + 按设备排版**把 K-Plex 从「鼠标点图」升级为「可键盘全程操作的工作台」，**0.1.3 的 Wander**是新增的独立玩法，**0.1.3 的删除/隐藏连接语义重写**则改变了插件对你笔记属性的写入范围（比前两者更需要注意）；同期还有 URL 图性能与索引状态卡顿的一轮修复。**没有**再动 0.1.0 那次的按需索引架构，也**没有**新增简体中文。
 
 
+### 9. 上手与配置清单（0.1.3，按本机 data.json 实测取值）
+
+> 入口名称用英文原文标注 —— 这些新 UI 的繁中键未译（第 8 节），中文界面下也是英文。
+
+| 功能 | 入口/开关位置 | 本机现状 | 要做的事 |
+| --- | --- | --- | --- |
+| 键盘导航全套 | 先点图空白处让**图获得焦点**：方向键选节点、`Alt/Option+方向`跨区、`Enter`设中心、`Ctrl/Cmd+方向`建父/子/友/挑战者、直接打字按标签匹配、`Alt+.` 动作面板、`Alt+?` 快捷键表、`Ctrl/Cmd+Shift+E` 聚焦编辑器 | `localBindings` 已迁移 15 条（含 `search.focus = F4`）、`characterShortcutsEnabled: true` | 零配置可用；F4 仍有效 |
+| 方向键越界跨区 | `Settings → K-Plex → Actions and shortcuts` → **Move across section boundaries** | `crossSectionAtBoundary: false`（老库默认关） | 想要就勾上 |
+| 动作是否进 Obsidian 命令面板 | 同一页每项的 publication 开关；已默认可发布的命令 `kplex-wander`/`kplex-actions`/`kplex-support-report-bug`/`kplex-focus-graph`/`kplex-history-back`/`-forward`/`kplex-toggle-pin`/`kplex-open-pins` 可在 `设置 → 快捷键` 搜 K-Plex 绑全局键 | `publishedCommands: {}`（全用代码默认值） | 需要全局键再开 |
+| Zen / 全屏 | 工具栏 **Expand / Shrink**（Zen）与 **Maximize / Minimize**（全屏，**仅桌面**，动作目录里名为 Toggle Zen mode / Toggle fullscreen），或右键空白 Plex 菜单；`Escape` 先退 Zen 再退全屏 | 视图会话级，不持久化 | 无需配置 |
+| **Wander 漫游** | **右键空白 Plex → 第一项 Wander**（shuffle 图标）/ 命令面板 `K-Plex: Wander` | — | 零配置；底部滑杆调 3–15 秒/步 |
+| 交叉链接显示 | `Settings → K-Plex → Plex behavior → Content visibility → Show cross links`（0.1.2 补进设置页） | `showCrossLinks: false`、`crossLinkOpacity: 85` | 想让外围节点之间的横向连线可见就打开 |
+| 按设备排版 | `Settings → K-Plex → Visual styling` 的 **Shared typography defaults** 与 桌面/平板/手机 各自页 | `typographyProfiles: {}` | 有移动端字号需求再配 |
+| 内嵌编辑器文字缩放 | 中心节点编辑器右上角 **Scale text with Plex zoom / Keep text size**（按笔记记忆） | `embedCentralNode: false` | **必须先开「Editor node / 中心内嵌编辑器」这条路径才用得上**（Excalidraw 自动适配 `excalidrawFitOnNodeOpen: true` 同理，只在编辑器节点里生效） |
+| 隐藏连接（保留源链接） | 连接右键 → **Hide connection** | `hierarchy.hidden: ["hidden"]` 已配置 | 可直接用；注意方向性（只在写入该属性的笔记作中心时隐藏） |
+| 删除笔记的清理范围 | 右键 → `Delete note…` 预览 | `removeOntologyLinksOnDelete: true`、`confirmFileDelete: true` | 无需配置；留意中心被删现在会跳回最近节点 |
+| 远程图片 | `Settings → K-Plex → Visual styling → Node styling → Allow remote node images` | `allowRemoteNodeImages: false` | 除非确有需要，保持关闭（会把 IP 暴露给图片主机） |
+| 日期属性角色 | `Settings → K-Plex → Plex behavior → Default Date role` | `datePropertyRelations: "parent"` | 已生效：解析到日记的日期属性算显式父关系 |
+| 诊断报告 | 工具栏 **Bug 图标** → `Report a bug`（Zen 下用命令 `K-Plex: Report a bug`） | — | 复制前可预览，内容不含笔记正文/路径 |
+
 ## 能否替代 ExcaliBrain（2026-10-08 对比）
 
 > 两侧信息均取自官方一手材料：K-Plex 行 = 0.1.0 官方 Release Notes + 本文件前文实测；ExcaliBrain 行 = 其仓库 README 与 manifest（2026-10-08 取回，另见 [ExcaliBrain.md](./ExcaliBrain.md)）。结论为在这些事实之上的判断。
