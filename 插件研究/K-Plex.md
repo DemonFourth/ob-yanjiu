@@ -4,13 +4,13 @@
 - **插件 ID**: `k-plex`
 - **作者**: Zsolt Viczian（Obsidian Excalidraw Plugin 作者）
 - **仓库**: https://github.com/zsviczian/kplex
-- **版本**: 0.0.5（两个 vault 的本地已安装版本）；**上游最新 0.1.0（2026-10-07 发布，已含多语言包）**
+- **版本**: **0.1.3（本机已于 2026-10-15 10:41 升级安装）**；上游 0.1.1（2026-10-10）→ 0.1.2（2026-10-10）→ 0.1.3（2026-10-13），0.1.0 之后 6 天内连发三版
 - **最低 Obsidian**: 1.13.0；`isDesktopOnly: false`（桌面/平板/手机均可用）
 - **许可证**: AGPL-3.0
 - **Stars**: 72（2026-10-08）
 - **社区插件市场**: 已收录，条目标注 “This plugin has not been manually reviewed by Obsidian staff.”
 - **本地安装路径**: `D:\OneDrive\Obsidian\法\.obsidian\plugins\k-plex`（manifest.json / main.js / styles.css / data.json）
-- **研究日期**: 2026-10-06（基于上游 main 分支克隆 + 本地实际配置文件）；**0.1.0 更新核验：2026-10-08**
+- **研究日期**: 2026-10-06（基于上游 main 分支克隆 + 本地实际配置文件）；0.1.0 更新核验：2026-10-08；**0.1.1–0.1.3 更新核验：2026-10-15（克隆上游 tag 做 diff + 本机 data.json/main.js 实测）**
 
 ## 功能描述
 
@@ -29,7 +29,7 @@ K-Plex 是一个**空间知识导航器**，灵感来自 TheBrain：始终以一
 ### 核心功能
 
 1. **结构化 Plex 导航**：单击/轻点节点设为中心，双击文件节点打开笔记，双击 URL 在浏览器打开；拖空白平移、滚轮/双指缩放；长按 = 右键菜单；有 Fit graph 回位；导航带方位动画（速度可在设置中调整或关闭）。
-2. **搜索 / 历史 / 固定**：工具栏搜索框全库模糊搜索（含孤儿附件、Canvas、URL，匹配显示名/文件名/别名/路径）；`F4` 聚焦库内搜索；Ctrl/Cmd+F 打开 Plex 内搜索（Enter/Shift+Enter 跳转）；**Past nodes** 历史支持前进后退，可把关系闸门拖到历史条目上直接建连；Pins 单独于历史，做稳定快捷方式。
+2. **搜索 / 历史 / 固定**：工具栏搜索框全库模糊搜索（含孤儿附件、Canvas、URL，匹配显示名/文件名/别名/路径）；`F4` 聚焦库内搜索（**0.1.1 起新库默认改为 `Alt/Option+/`，老库升级迁移保留 `F4`——本机即仍为 F4**，详见「0.1.1 → 0.1.3 更新」第 1 节）；Ctrl/Cmd+F 打开 Plex 内搜索（Enter/Shift+Enter 跳转）；**Past nodes** 历史支持前进后退，可把关系闸门拖到历史条目上直接建连；Pins 单独于历史，做稳定快捷方式。
 3. **关系创建与编辑**：可直接从闸门、命令面板、节点/连接右键菜单创建 Parent/Child/Friend/Challenger；对话框支持模糊搜索已有笔记、模糊搜索本体字段、**新建 Markdown 笔记**、（装了 Excalidraw 时）**新建 Excalidraw 笔记**、记住每种关系的本体字段与创建类型、文件名校验与重名检测、`Open for editing` 开关、`Placeholder` 只建关系不建文件；也可把已有节点拖到另一关系区重新归类。
 4. **占位符（Placeholder / 未解析节点）**：只存名称的未解析链接，物化时才分配真实路径（详见「新建文件位置」）。
 5. **连接详情与解绑**：右键连接 → `Connection details…` 解释这条关系为什么成立（YAML 属性、正文字段、普通链接、文件夹/标签结构、URL、日期等来源，可跳转到每处来源）；`Unlink connection` 删除单一可编辑属性来源；`Go to source` 跳到原始笔记对应位置。
@@ -39,7 +39,7 @@ K-Plex 是一个**空间知识导航器**，灵感来自 TheBrain：始终以一
 9. **Companion Sidecar**：图旁开一个普通 Obsidian 笔记面板（可上/下/左/右、跟随中心、可折叠、可分离成独立面板），关闭 K-Plex 不会关掉正在读的文档；笔记标签页同步可设为 独立/跟随最近使用标签/固定某标签，另有一次性命令和 `Show linked/pinned tab`（高亮描边提示）。
 10. **布局与外观**：父/子列数、各关系区高度上限、每区最大节点数、密度、直线/曲线连接、箭头与关系标签、动画速度、各类节点（附件/文件夹/标签/URL/未解析/推断关系）可见性、笔记类型样式；**桌面/平板/手机 × 标签页/弹窗/侧边栏可各存一套密度与列数**（本地 data.json 的 `layoutProfiles` 即此）。
 11. **图片节点**：`thumbnail::`（小图 + 标签）与 `node-image::`（图替标签）两种属性/Dataview 内联字段；图片附件节点可显示 文件名 / 缩略图+文件名 / 纯图；属性值节点样式（默认 `Note type` 字段）可配图标/底色/文字/边框/字号，图标搜索 Obsidian 图标注册表。
-12. **删除笔记/占位符**：右键 `Delete note…` / `Delete placeholder…`；删除后图上保留**幽灵节点**（中心笔记被删也不会跳走）；自动清理笔记属性里存的关系，但**正文链接/内联关系字段不会自动改写**，会弹 `Remaining references` 窗口让你手动核对；文件走 Obsidian 正常回收站流程。
+12. **删除笔记/占位符**：右键 `Delete note…` / `Delete placeholder…`；删除后图上保留**幽灵节点**（中心笔记被删也不会跳走）；自动清理笔记属性里存的关系，但**正文链接/内联关系字段不会自动改写**，会弹 `Remaining references` 窗口让你手动核对；文件走 Obsidian 正常回收站流程。**⚠️ 0.1.3 已重写本节语义**：中心被删改为「回退到最近剩余节点或库根」，幽灵节点仅在「K-Plex 之外删文件」时出现，且新增 `Hide connection`/Hidden 属性与按属性确认的清理范围——以「0.1.1 → 0.1.3 更新」第 4 节为准。
 13. **大库与索引**：启动时文件名/路径搜索和当前笔记的 Obsidian 已知关系在索引未完成时即可用，图缓存命中后启动很快；编辑一篇笔记通常是增量更新，全部 K-Plex 视图隐藏时暂停索引；数据陈旧可用工具栏刷新或 `Rebuild K-Plex index`。
 14. **本体（Ontology）与 ExcaliBrain 迁移**：可配置 Parent/Child/Friend/Jumper/Previous/Next/Hidden 的字段名，支持 YAML frontmatter 与 Dataview 风格正文字段（无需安装 Dataview）；`Settings → Compatibility` 可**导入 ExcaliBrain 的本体、图/节点/链接样式**，两款插件可共存迁移（K-Plex 用自己的插件 ID `k-plex`）。
 
@@ -55,10 +55,13 @@ K-Plex 是一个**空间知识导航器**，灵感来自 TheBrain：始终以一
 2. **Ontology** — 关系字段、编辑器建议、已发现/未分配的库属性
 3. **Visual styling** — 画布选项 + Node styling + Link styling
 4. **Sidecar** — 伴侧面板行为与 Markdown 模式
-5. **Compatibility** — ExcaliBrain 设置导入
+5. **Compatibility** — ExcaliBrain 设置导入；0.1.1 起另含 Excalidraw 编辑器节点适配
+6. **Actions and shortcuts**（0.1.1 新增）— 本地快捷键、动作是否发布到 Obsidian 命令面板、冲突诊断
 
 ## 汉化情况（重点）
 
+> **❗ 再次更新（2026-10-15）：升级到 0.1.1–0.1.3 后，繁中覆盖率下降。** en 顶层键已从 979 涨到 **1,514**，`zh-TW.ts` 只有 **1,034**（缺 **480** 条 ≈32%），缺的正好是新功能文案（`actions.*` 382、`indexing.*` 32、`hotkeys.*` 20、`addRelated.*` 15、`wander.*` 10）；`src/lang/catalog.ts` 为此新增 `EnglishFallbackKey` 英文回退白名单。**简体仍未加入**（无 `zh.ts`）。详见「0.1.1 → 0.1.3 更新」第 8 节。
+>
 > **✅ 更新（2026-10-08）：语言包已随 0.1.0 正式发布，可以升级了。**
 >
 > 上游于 **2026-10-07 发布 0.1.0**（距 0.0.5 隔 13 天的首个新版），Release Notes 明确列出 "K-Plex now speaks more languages"，内置德/法/西/荷/日/**繁體中文**/俄 7 种 UI 翻译。
@@ -175,6 +178,87 @@ K-Plex 是一个**空间知识导航器**，灵感来自 TheBrain：始终以一
 4. **`documentSyncMode`（off/recent/pinned）语义与位置完全不变**（`main.ts` 同步闸门逻辑 0.1.0 仍在），上文「常见问题」的排查在 0.1.0 依旧适用。
 5. **繁体语言包确实在 release 构建里**：0.1.0 `main.js`（2,022,249 字节）含 `zh-tw` 键与 `getLanguage()`，语言文本以 `\uXXXX` 转义存储（解码得 CJK 10,545 字、假名 8,164 字，繁体字在、简体字不在）——详见「汉化情况」。
 6. **kplex 源码无 Siblings 概念**：`git grep -i sibling 0.1.0 -- src/` 零命中；`renderSiblings`/`siblingNodeStyle` 只作为 ExcaliBrain 遗留键出现在导入逻辑里。此点用于下节与 ExcaliBrain 的对比。
+
+## 0.1.1 → 0.1.3 更新（2026-10-15 核验）
+
+> 依据：上游 `zsviczian/kplex` tag 克隆后 `git diff/log`（`0.1.0..0.1.3` 共 75 提交，src 净 +12,450/−2,231 行）+ README 逐段 diff + 本机 `data.json`/`main.js` 实测。**注**：`0.1.2` 是几乎无功能的补丁版，真正的两波大改是 `0.1.1`（键盘/视图体系）与 `0.1.3`（Wander + 关系写入语义）。
+
+### 版本节奏与体量
+
+| 版本 | 发布（tag 提交时间） | src 改动 | 主题 |
+| --- | --- | --- | --- |
+| 0.1.1 | 2026-10-10 21:28 +0200 | 90 文件 +8,934/−1,605 | 键盘动作系统、全屏/Zen、排版分档、日期属性角色、启动与 URL 图性能 |
+| 0.1.2 | 2026-10-10 21:59 +0200 | 3 文件 +16/−7 | 仅把「显示交叉链接」从快速过滤器补进插件设置页并纳入视图签名（`settingsPolicy.ts`） |
+| 0.1.3 | 2026-10-13 19:37 +0200 | 51 文件 +3,560/−741 | **Wander 自动漫游**、Hide connection、删除流程重构、远程图片需同意、移动端侧栏跟随、重命名身份修复 |
+
+### 1. 键盘动作系统「Actions and shortcuts」（0.1.1，最大的一项）
+
+新增整层基础设施（`src/core/plex/actionPreferences.ts`、`internalHotkeys.ts`、`keyboardNavigation.ts`；`src/application/ActionManager.ts`；`src/ui/ActionSettingsController.ts`(542 行)、`ShortcutRecorder.ts`、`KeyboardHelpModal.ts`、`ActionMenuModal.ts`）：
+
+- **图内键盘导航**：方向键在高亮节点间移动、`Alt/Option+方向`跨区跳转、`Enter` 把选中邻居设为中心（中心上是 Rename）、`Ctrl/Cmd+方向` 从中心直接建父/子/友/挑战者；`Backspace`/`Shift+Backspace` 前进后退历史。
+- **打字即选节点**：图聚焦时直接输入字符串按标签匹配显示中的节点，`Tab`/`Shift+Tab` 跳下一个/上一个，`Backspace` 改词，`Escape` 清除（不影响 Vault 搜索与中心）。
+- **K-Plex 命令面板** `Alt/Option+.`、**快捷键速查表** `Alt/Option+?`；`Ctrl/Cmd+Shift+G` 聚焦图、`Ctrl/Cmd+Shift+E` 聚焦其内嵌/Sidecar 编辑器。
+- **设置页 `Settings → K-Plex → Actions and shortcuts`**（新第 6 组）：按动作名或按快捷键搜索，`All / Assigned / Assigned by me / Unassigned / Conflicts` 五种过滤，每个动作最多 4 条本地快捷键，可选「字符」或「物理键位」匹配，红色气泡与 `Conflicts` 标记冲突（K-Plex 内部冲突红字、与 Obsidian 命令冲突为警告色 + 地球图标），改动即时保存且**能进 Obsidian 的设置搜索**。
+- **发布（Publication）与本地快捷键分离**：动作可选择是否出现在 Obsidian 命令面板并在全局 Hotkeys 里绑全局键；现有 `Add child/parent/friend/challenger` 四条命令改为**作用于 Plex 中心**（即使焦点在别的笔记编辑器），名字里明确写「selected node」的动作才需要先选中节点。
+- 「跨区用方向键越界即离开该区」（`crossSections at arrow-key boundaries`）**新库默认开、老库升级保持关闭**。
+
+⚠️ **对你这个 vault 的实测**：`data.json` 的 `actionPreferences.localBindings["search.focus"]` 迁移时**保留了 F4**，`internalHotkeys.focusSearch` 也是 F4 —— 即升级后 **F4 仍可用**；README 写的 `Alt/Option+/` 是新库默认值，不是你必须改用的键。
+
+### 2. 显示模式与画布操作（0.1.1 起，0.1.3 补右键菜单）
+
+- **Full-screen（Maximize/Minimize）**：桌面端让 K-Plex 盖住整个 Obsidian 工作区（仍在同一窗口内），切到其他原生面板或关闭视图即退出。
+- **Zen mode（Expand/Shrink）**：隐藏顶栏工具条、pins 与底部历史，**平板/手机也可用**；两模式互相独立，右下角图控件（缩放/平移/选中）始终保留。
+- **`Escape` 退出顺序**：图聚焦且无人占用 Escape 时，先退 Zen、再退全屏；搜索框/连接编辑/原生编辑器与对话框保留自己的 Escape 行为。两种模式只活当次视图会话。
+- **Auto fit on navigation**：导航时中心保持居中并随新节点加载自动调整；手动平移/缩放后保持你的视角直到下次导航或 `Fit graph`。
+- 空白处右键新增菜单：**K-Plex settings / Zen mode / Full-screen mode / Set background color… / Wander / Report a bug**（`Set background color…` 为 0.1.3 新增，`src/ui/PlexBackgroundModal.ts`，点 Save 才落盘）。
+- **按设备分别存排版**（`typographyProfiles`，0.1.1）：字号/标签最大长度/节点最大宽度/标签换行可按 桌面·平板·手机 各配一套并单独重置。你本机该值目前为 `{}`（全用共享默认）。
+- 内嵌 Markdown 编辑器新增 **「Scale text with Plex zoom」/「Keep text size」** 两种文字缩放模式，按笔记记忆（`centralNodeMarkdownZoomModes`，你本机 `{}`）；全屏编辑器恒用原生字号。
+
+### 3. Wander —— 让插件带你逛图（0.1.3 新功能）
+
+`src/application/WanderController.ts` + `src/core/plex/wanderRoute.ts` + `src/ui/features/WanderControls.tsx`：
+
+- 入口：命令面板 / 右键空白 Plex → **Wander**（也可从节点菜单「Wander from current center」）。
+- 行为：自动进入 Zen 模式，在当前已显示且可导航的节点里按路线漫游，每次移动前先高亮目的地。
+- 底部控件：播放/暂停、**每步 3–15 秒**滑杆、`X` 停止；导航/编辑/平移或使用其他控件会暂停，按 Play 从当前中心继续；路线走尽或 Plex 暂不可用时暂停并提示；`X` 或 `Escape` 停止并恢复此前的 Zen 状态（全屏不受影响）。
+
+### 4. 关系写入/删除语义变化（0.1.3，最需要留意的行为改动）
+
+- **删除逻辑重写**（`aee8bbb` scope node deletion、`src/ui/DeleteNodeModal.ts` +180 行、新键 `removeOntologyLinksOnDelete` 默认 `true`）：README 原先「删除后图上保留幽灵节点、中心被删也不跳走」的描述**已被替换**为——删除走 Obsidian 回收站；K-Plex 从导航历史里移除它，**中心笔记被删时会回到最近剩余节点或库根**；只有在 K-Plex 之外删除文件时，中心节点才保留为占位符。
+- 删除预览**默认只清理已配置的关系属性（含 Hidden 属性）里的引用**；其他属性保留，除非你对「该笔记 + 该属性」明确选择 `Remove references` 或 `Keep links and hide connection`。**Markdown 正文链接与 `key:: value` 内联字段一律保留供人工核对**（`Remaining references` 窗口继续存在，并新增「报告失败的来源」能力）。
+- 新增 **Hide connection / Hidden 关系**（`src/ui/HiddenFieldSetupModal.ts`）：连接右键或 Connection details 里选「Hide connection」→ 保留所有源链接，改为在指定笔记写入一个 Hidden 关系属性；方向性明确（决定「哪个笔记作为中心时该连接被隐藏」，另一端为中心时连接仍可能显示）；未配置 Hidden 属性时会先引导你创建。
+- 新增设置 `allowRemoteNodeImages`（**默认关**）：库内图片照常，`http(s)` 远程图片必须显式允许——官方说明它会带你的 IP 去请求对方主机，关掉不能撤回已发出的请求，被拦截的值回退本地图片或普通标签。
+- `0bd2907` 修复：显式本体字段的**箭头方向优先级**得到保留（对应 `inverseArrowDirection`，你本机 `true`）。
+- `3ab882` 修复：笔记重命名后原生图身份保持（issue #126）；`b76f7b7` 修复移动端侧边栏跟随与中心在主标签打开；`67c9652` 启动期复用已解析正文避免重复读取。
+
+### 5. 关系来源从 9 种变 10 种，日期属性角色可配
+
+- `src/core/graph/evidence.ts` 的 `EvidenceSourceKind` 新增 **`property-url`**（frontmatter 属性里的 URL），共 **10 种**；`EvidenceRole` 增加 `hidden`。
+- **日期属性关系角色可配置**（`datePropertyRelations`，0.1.1，新键）：0.1.0 时日期证据恒为 `RelationType.INFERRED`，0.1.3 写成 `RelationType.DEFINED` 并可在下拉里选 `parent / left(friend) / child / right(challenger) / previous / next`；**你本机值 = `parent`**，即日记日期属性现在算「显式定义的父关系」。
+- 0.1.3 起属性建议/本体补全对超长粘贴行的匹配做了上限约束（`8858259`）。
+
+### 6. 性能与状态提示（0.1.1 为主）
+
+- `perf: reduce cached URL graph restoration work`、`Reduce search allocations during dense URL publication`、`Improve cached source replay and dense URL update responsiveness`、`Bound startup cache restoration lifetimes` —— 针对「URL 节点多的库打开卡住 / 大段粘贴冻结」的一轮优化（对应 issue #34 水合调查、`docs/validation/large-paste-freeze-2026-10-09.md`）。
+- 索引状态卡死修复（`indexing-status-stuck` PR #82，重写 `useIndexStatus`），0.1.3 又补了索引提示的 callout（`d6d3970`）。
+- `Fix Plex slider gestures, semantic gate counts and Excalidraw follow`（`188f2b7`）：0.1.0 的区边界拖拽滑杆手感修正 + **闸门计数改成语义计数**（与本记录「边上 `○ 0/○ 1` 计数」一节相关，计数口径已变），Excalidraw 跟随修复。
+- **Report a bug / 诊断报告**（0.1.1，`supportReport*.ts` + `SessionEventRecorder.ts`）：工具栏 Bug 图标复制诊断报告，内容含活动插件名与版本、自定义主题名、启用/可用的 CSS 片段数量，**明确排除笔记正文、路径与片段名**；Zen 模式下改从命令面板 `K-Plex: Report a bug` 进入；不自动提交任何东西。Zen 里图不可达时另加**浮动工具栏**（见 `filter`/`settings` 新键 `settings.ui.zen.floatingToolbar*`）。
+- Excalidraw 兼容新增 `excalidrawFitOnNodeOpen`（**默认 true**）：在普通编辑器节点里打开/导航到 Excalidraw 绘图时自动适配画布（即使 Excalidraw 自己的 fit-on-open 关着），未交互的绘图在 Plex 缩放时也会重新适配；位置 `Settings → K-Plex → Compatibility → Excalidraw`。
+
+### 7. 建关系对话框增强（0.1.1）
+
+`src/ui/NewRelatedNoteModal.tsx` 改名为 `.ts` 并大改（+527 行）：可**显式选择创建后动作**（Return / Create another / Follow node / Edit note，默认遵循 `Open for editing`）、`Ctrl/Cmd+Shift+Enter` 用同一原点和本体继续加下一个节点、对话框打开期间导航到别处不会改变已捕获的原点、保存成功但图更新未跟上时提供定向刷新并防重复提交、部分创建失败给出「链接或打开已存在文件」的恢复入口。Previous/Next 也正式进入「可从 Plex 直接创建」的关系列表（README 那句从 Parent/Child/Friend/Challenger 补成六种）。
+
+### 8. 汉化现状在 0.1.3 的回退（重要，见「汉化情况」结论更新）
+
+- `src/lang/` 目录**仍无 `zh.ts`**：简体依旧回退英文（本机 0.1.3 `main.js` 2,464,294 字节内含 `zh-tw` 键，无简体字符）。
+- 但**繁中覆盖率大幅下降**：en.ts 顶层键 979 → **1,514**，`zh-TW.ts` 仅 939 → **1,034**，即 **480 个键（约 32%）无繁体译文**；`src/lang/catalog.ts` 新增 `EnglishFallbackKey` 白名单机制（历史「英文回退许可」），**未译的正是新功能**：`actions.*` 382 条、`indexing.*` 32、`hotkeys.*` 20、`addRelated.*` 15、`wander.*` 10 等。日语/德语同为 1,034，各语言这次都没跟上。
+- 结论：**升级到 0.1.1+ 后，即使界面切「繁體中文」，Actions and shortcuts 设置页、Wander 控件、索引状态等新 UI 仍会显示英文**（0.1.0 时「908 条全量命中」的说法只适用于 0.1.0）。
+
+### 一句话回答「有没有大改进」
+
+有：**0.1.1 的键盘动作系统 + 全屏/Zen + 按设备排版**把 K-Plex 从「鼠标点图」升级为「可键盘全程操作的工作台」，**0.1.3 的 Wander**是新增的独立玩法，**0.1.3 的删除/隐藏连接语义重写**则改变了插件对你笔记属性的写入范围（比前两者更需要注意）；同期还有 URL 图性能与索引状态卡顿的一轮修复。**没有**再动 0.1.0 那次的按需索引架构，也**没有**新增简体中文。
+
 
 ## 能否替代 ExcaliBrain（2026-10-08 对比）
 
@@ -294,11 +378,11 @@ README 只给了方位表，语义要从本体默认字段与前代 ExcaliBrain 
 - 父的子 = **siblings**（外围区域）；
 - 同一篇笔记同时命中多个角色字段 → 冲突时**横向按 friend 呈现**（`en.ts` L4041），且 frontmatter 字段优先于正文字段。
 
-### 关系是否必须靠正文 `key:: value` 标明（否，共 9 种来源）
+### 关系是否必须靠正文 `key:: value` 标明（否，0.1.3 起共 10 种来源）
 
-> 依据：上游 `src/core/graph/evidence.ts` L8-17（`EvidenceSourceKind` 定义）、`src/core/graph/compiler.ts` L433-591、`resolver.ts` L248-259、README L123；克隆于 0.1.0 tag 之后 1 提交（2026-10-08 核验）。
+> 依据：上游 `src/core/graph/evidence.ts`（`EvidenceSourceKind` 定义）、`src/core/graph/compiler.ts`、`resolver.ts`、README；原核验于 0.1.0 tag 之后 1 提交（2026-10-08），**2026-10-15 复核 0.1.3：新增 `property-url`，共 10 种**。
 
-**结论：不是必须。** `key:: value`（正文内联字段）只是 9 种关系证据来源之一（`inline-ontology`）：
+**结论：不是必须。** `key:: value`（正文内联字段）只是 10 种关系证据来源之一（`inline-ontology`）：
 
 | 来源（sourceKind） | 写法/产生方式 | 关系类型 |
 | --- | --- | --- |
@@ -307,7 +391,8 @@ README 只给了方位表，语义要从本体默认字段与前代 ExcaliBrain 
 | `frontmatter-ontology` | YAML 属性，如 `Parent: [[笔记]]` | 定义（**优先级最高**） |
 | `inline-ontology` | 正文 `key:: value` | 定义 |
 | `body-url` | 正文 URL | 推断 |
-| `date-property` | 日期属性（解析到日记） | 推断 |
+| `property-url`（0.1.3 新增） | frontmatter 属性里的 URL | 推断 |
+| `date-property` | 日期属性（解析到日记） | 推断（**0.1.3 起为「显式定义」且角色可配**，`datePropertyRelations` 默认 `parent`） |
 | `file-tree` | 文件夹位置本身（folder→文件 = child） | 定义 |
 | `tag-tree` | 标签层级、标签成员 | 定义 |
 | `url-origin` | URL 来源节点 | 推断 |
@@ -446,6 +531,7 @@ Boolean(page && page.path === centerPath && !page.transient && page.file?.extens
 
 ## 资料来源
 
+- 0.1.1–0.1.3 更新核验（2026-10-15）：`git ls-remote --tags` + 部分克隆（`git clone --filter=blob:none`）后 `git log/diff 0.1.0..0.1.3`（75 提交）；README 逐段 diff；`src/settings.ts` 新增键（`internalHotkeys`/`actionPreferences`/`datePropertyRelations`/`typographyProfiles`/`showCrossLinks`/`excalidrawFitOnNodeOpen`/`centralNodeMarkdownZoomModes`/`allowRemoteNodeImages`/`removeOntologyLinksOnDelete`）；`src/core/plex/{actionPreferences,internalHotkeys,keyboardNavigation,wanderRoute}.ts`、`src/application/{ActionManager,WanderController,supportReport*}.ts`、`src/ui/{ActionSettingsController,ShortcutRecorder,KeyboardHelpModal,WanderControls.tsx,PlexBackgroundModal,HiddenFieldSetupModal,DeleteNodeModal}.ts(x)`、`src/lang/catalog.ts`（`EnglishFallbackKey`）；本机 `manifest.json`（0.1.3）、`main.js`（2,464,294 字节，含 `wander`/`zh-tw`）、`data.json`（120 键，含上述新键实际取值）
 - 上游 README、`docs/LOCALIZATION.md`、`docs/ARCHITECTURE.md`、`src/main.ts`、`src/lang/*`（`en.ts`/`zh-TW.ts`/`index.ts`/`catalog.ts`）、`src/ui/CreateFolderNoteModal.ts`、`src/ui/NewRelatedNoteModal.tsx`、`src/ui/PlexGraph.tsx`
 - 移动文档后无法展开排查（0.1.0+13 提交克隆，2026-10-09）：`src/main.ts` L747-782（`vault.on("rename")`）、L639（`remapNavigationPaths`）、`src/index/GraphIndex.ts` L5659/L5735（`renameFile`/`renameTreeEndpoint`）、L5858（`renameFolder`）、L3824（`possible-file-rename` 诊断码）、`src/index/SectionExpansion.ts` L53（`canExpandCentralSections`）、`src/ui/PlexGraph.tsx` L3410（右键「展开」入口条件）、`src/ui/App.tsx` L287-307/L361-365（中心身份跟踪与缺失回退）、`src/settings.ts` L286（`indexUpdateInterval` 默认值）、`src/main.ts` L1472（`index.rebuild` 命令）
 - 边上无关系文字排查（0.1.0+13 提交克隆，2026-10-10）：`src/settings.ts` L41（`baseLinkStyle.showLabel` 默认 `false`）、L1890（`showNeighborCount` gate 计数开关）、L2044（「Show relationship labels」设置项位置）；`src/ui/PlexGraph.tsx` L127-134（`GENERIC_RELATION_LABELS` 屏蔽清单）、L372-376（`relationLabel`）、L635（边标签渲染入口）、`src/ui/ThoughtNode.tsx` L238（gate 计数渲染）
