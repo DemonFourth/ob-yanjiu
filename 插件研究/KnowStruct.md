@@ -14,21 +14,34 @@
 2. **Canvas**：使用原生 JSON Canvas 文本节点承载卡片，可连线、折叠/展开；支持多级子白板（白板层级面板、`src/canvas-hierarchy.ts`）、导图布局（`src/canvas-link.ts`：右/左/上/下、放射、组织、时间轴、鱼骨、框架容器）。
 3. **选区/截图生成卡片**：在 Markdown、阅读视图或 PDF 中选中文本后，选区旁浮出「生成卡片」按钮，点击把内容写入最近使用的 Canvas（无标题卡片，标题可后补）；PDF 还支持框选截图（`pdf-capture.ts`），截图与 `page+rect` 深链写入卡片。
 4. **文档荧光笔**：Markdown 原生 `==高亮==`（命令/右键菜单）；PDF 文字拖选、扫描件矩形框选，5 色 + 透明度，标记持久化不改写 PDF 二进制（`document-highlight.ts`，数据存 `data.json` 的 `pdfHighlights`）。
-5. **知识项目**：项目根目录可配，三个标签窗口支持任意层级文件夹、批量选择/移动/删除、封面网格/列表；项目文档选中文字生成的卡片自动存入该项目「卡片」目录。
+5. **知识项目**：项目根目录可配，三个标签窗口支持任意层级文件夹、批量选择/移动/删除、封面网格/列表；项目文档选中文字生成的卡片自动存入该项目「卡片」目录（`src/main.ts` 首页/项目窗口 + `src/projects.ts`）。
 6. **OCR（MinerU）**：PDF/图片 → Markdown，三种入口（MinerU 精准解析 / Agent 轻量 / 本地 mineru-api），输出默认 `KnowStruct/OCR/<项目>/<名称>.md` 并写入 frontmatter。
 
-## 二、正确使用流程（README 实证）
+## 二、三个标签的分工（关键：文档 ≠ 卡片 ≠ 白板）
 
-1. 点击左侧 ribbon 图标（`brain-circuit`，「打开 KnowStruct」）或命令「打开卡片管理」→ 默认在右侧栏打开项目首页。
-2. 首页「新建」创建知识项目 → 自动建立 `KnowStruct/<项目>/（文档|卡片|白板）` 目录结构。
-3. 在「卡片」标签新建 `.sccard`，或用命令「插入卡片」在笔记内插入卡片代码块；新建时可勾「同时导入白板」。
-4. 想要「卡片进白板」：新建时选白板，或选中已有卡片用「导入白板…」选择器；Canvas 内拖卡片到另一张卡片上 → 自动建立父子箭头。
-5. 资料捕获：在 PDF 中拖选文字 / 框选截图 → 浮出按钮生成卡片（正文即所选内容，标题留空，可后续补标题）；项目文档内的捕获自动落入该项目「卡片」目录。
-6. 荧光：`==文字==`（Markdown）或 PDF 工具栏 KnowStruct 按钮（文字拖选 / 框选，Shift 强制框选）。
-7. OCR：命令面板「使用 MinerU OCR 转换 PDF 或图片」，或 PDF/图片文件右键「KnowStruct：使用 MinerU OCR」（需在设置里配好接口，未配置时按钮不可用）。
-8. 全部命令清单见命令面板前缀 `KnowStruct`（源码 `main.ts:466-628` 注册了 13 个命令 + 2 个 ribbon + 编辑器/PDF/文件右键菜单项）。
+`KnowStruct/<项目>/` 自动建同级三目录（`src/projects.ts` 把 `.sccard` 归 `cards`、其余归 `docs`；白板式 `.canvas`）：
 
-## 三、Settings 设置项完整列表（源码 `src/settings.ts:33-49` 默认值 + `src/main.ts:6825-7077` 设置页实证）
+| 标签 | 放什么 | 角色 |
+|---|---|---|
+| **文档**（`docs/`） | 原始 Markdown / PDF / 图片等"读过的资料"，含 OCR 转出的 `.md`、导入文件 | **输入 / 资料库**（被"读/抠"的对象，本身不进白板连线） |
+| **卡片**（`cards/`） | `.sccard`（frontmatter `knowstruct-card: true`，`src/editor-guard.ts:19`；正文为原生 Markdown，支持公式/列表/链接/图片/代码） | **提炼出的知识点**，可导入白板 |
+| **白板**（`boards/`） | 原生 `.canvas`（卡片 + 连线 + 导图布局 + 多级子白板） | **组织 / 关系图** |
+
+**联动**（README 113 行实证）：从项目"文档"选中文本或框选项目 PDF 生成 Canvas 卡片时，对应 `.sccard` **自动存回该项目"卡片"目录**；PDF 框选截图存到项目根 `Captures`。所以"文档"的意义 = **捕获源/资料层**：资料进文档 → 选区/框选提炼成卡片 → 卡片进白板组织。
+
+## 三、推荐主流程顺序（举例：考研数学）
+
+1. **新建项目**「考研数学」→ 自动建 `KnowStruct/考研数学/（文档|卡片|白板）` 三目录（`main.ts:5700-5705`）。
+2. **白板先建**：在「白板」标签新建**主白板**（`main.ts:6319`），之后按需挂子白板。
+3. **资料进文档**：把讲义 `.pdf`、错题 `.png` 放进「文档」（或走 OCR 转 `.md` 进文档）。
+4. **生成卡片**（任选入口，**不需要手动把卡片拖进白板**）：
+   - 在 PDF/文档里**选中文本 → 点选区旁「生成卡片」按钮 / 右键 / 命令「将所选文本生成 Canvas 卡片」** → 直接写进最近白板，无标题 `.sccard` 自动存入「卡片」目录；
+   - 或在「卡片」标签「新建卡片」并**勾"同时导入白板"**（`main.ts:2594-2601`）。
+5. **组织**：白板上把一张卡拖到另一张上出"成为子卡片"自动连线；或父卡标题栏**导图按钮**排成组织/时间轴/鱼骨/**框架**（可折叠、隐子级箭头）；子白板挂主白板，左上「白板层级」面板任意层级互跳。
+
+> 修正：第 29 行原写"13 个命令"——实为 **17 个面板命令**（`main.ts:468-628`：打开/侧栏/主窗口卡片管理、MinerU OCR、插入卡片、改色 ×2、向 Canvas 添加卡片、将所选文本生成 Canvas 卡片、荧光笔标记所选文字、切换 PDF 荧光笔、框选 PDF 截图生成卡片、向 Canvas 导入独立卡片、折叠/展开全部卡片、新建独立卡片文件）。
+
+## 四、Settings 设置项完整列表（源码 `src/settings.ts:33-49` 默认值 + `src/main.ts:6825-7077` 设置页实证）
 
 | 设置项 | 字段（data.json 键） | 默认值 | 作用 |
 |---|---|---|---|
@@ -78,7 +91,30 @@
 2. **改本地 main.js（不推荐）**：在本机 `main.js` 的 `handleSelectionMouseUp` 中删除 `showSelectionCaptureButton(...)` 调用（或在其入口加 `if(false)`）。缺点：每次插件升级都会被覆盖，且破坏 PolyForm 许可下「修改需保留 LICENSE/NOTICE」的完整性要求（分发时才严格适用，本地自用一般无碍，但升级即失效）。
 3. **向作者提 issue 加开关**（如 `showSelectionCaptureButton` 设置项）：作者在 CHANGELOG 中迭代活跃（2.7.5 → 2.9.1 高频更新），可提 feature request。
 
-## 五、其它事实性备注
+## 五、与 Zettelkasten（卡片盒笔记法）的关系
+
+**结构上部分等价，但缺卡片盒的灵魂。**
+
+- **像的地方**：`.sccard` 本质是"一条独立、可自由编号、互相链接的原子笔记"，用原生 Markdown + 隐藏 frontmatter 保存；Canvas 把卡片连成网状关系图——这正是卡片盒"原子笔记 + 永久编号 + 链接"的外在形态，且它比朴素卡片盒多了"白板/导图（组织/时间轴/鱼骨/框架）"这一可视化维度。
+- **不像的地方**：经典卡片盒（卢曼）的核心是**编号序列（19980102…）+ 严格"一张卡只说一件事"的写作纪律 + 双链/回链（backlink）**。KnowStruct 的卡片**没有内置卡片盒编号体系**（编号只能手写在标题里），卡片间连接靠**拖进 Canvas 建箭头**（单向的白板边），**不是** Obsidian 的双链/反向链接——也就是说卡片之间的"引用回链"在这套白板里并没有像原生 `[[wikilink]]` 那样自动生成。所以它更适合当"知识组织/白板工具"，而非完整复刻卢曼卡片盒；若要卡片盒的双链回链纪律，仍需靠原生 Markdown 双链，而不是 KnowStruct。
+
+## 六、与"原生 Canvas + 双链文档"的能力对比（该不该用）
+
+原生 Canvas 把双链文档节点拖上白板也能连线，**但 KnowStruct 的立身之本不在"连线"，而在以下原生 Canvas 做不到的点**（源码实证）：
+
+| 能力 | 原生 Canvas + 双链文档 | KnowStruct |
+|---|---|---|
+| 摆几个文档、手动连几条线 | ✅ 够 | 可做但非必需 |
+| 白板节点内**直接渲染卡片正文**（Live Preview），并和独立 `.sccard` **双向同步** | ❌ 双链节点是纯链接，点开才看全文 | ✅ `addCardToCanvas`（`main.ts:2704`）把标题+正文写进节点并叠加自定义 data（`canvas-link.ts:47-56`） |
+| 卡片节点**折叠/展开**（折叠固定紧凑高度、展开按真实正文/图片/PDF 截图自动增高） | ❌ | ✅ `main.ts:1322-1376` |
+| 一键**导图布局**（组织/时间轴/鱼骨/放射/框架） | ❌ 只能手拖节点 | ✅ 父卡标题栏导图按钮 |
+| **多级子白板** + 可折叠框架容器 + 层级互跳/记忆视口 | ❌ 仅能放 Canvas-in-Canvas 节点 | ✅ `simpleColorCardChildCanvasPath`、`canvas-hierarchy.ts` |
+| **资料捕获流水线**：选区→卡片、PDF 框选截图（`page+rect` 深链可跳回/重截）、荧光笔（持久化不改 PDF）、MinerU OCR | ❌ 全无 | ✅ |
+| **知识项目容器**（文档/卡片/白板三分工 + 批量管理） | ❌ 单文件 | ✅ |
+
+**结论 / 适用判断**：若只把白板当"关系图摆文档"，原生 Canvas 就够，KnowStruct 多余；它的价值在"原子卡片 + 可视化导图 + 资料捕获"三件套——把散资料变可组织、可回溯、可自动布局的知识结构。
+
+## 七、其它事实性备注
 
 - **社区市场状态**：README 称「After marketplace approval, install from Settings → Community plugins. Until then, download from GitHub release」。未在本机 Obsidian 官方 community-plugins 数据源（无法访问 GitHub raw）中确认其是否已通过审批上架，**无法确认**；README 措辞暗示仍在等待审批期间走 GitHub release 手动安装（即本机这种装法）。
 - `isDesktopOnly: false`：移动端亦可安装，但 PDF 框选、Canvas 卡片拖拽等功能主要面向桌面端交互设计。
@@ -86,5 +122,5 @@
 
 ## 来源
 
-- 仓库 `Jackyun6/knowstruct`（2.9.1）：`README.md`、`manifest.json`、`versions.json`、`CHANGELOG.md`（2.6.0/2.7.x/2.9.x 条目）、`src/main.ts`（466-631 命令、2779-2787 监听、3576-3699 选区按钮、6825-7077 设置页）、`src/settings.ts:13-49`、`styles.css:567-581`
+- 仓库 `Jackyun6/knowstruct`（2.9.1）：`README.md`、`manifest.json`、`versions.json`、`CHANGELOG.md`（2.6.0/2.7.x/2.9.x 条目）、`src/main.ts`（468-628 命令、160-170/265-267 节点 data 与 linkedCards、698-760 卡片渲染、2704-2760 卡片进 Canvas、3576-3699 选区按钮、6825-7077 设置页）、`src/canvas-link.ts:34-56`（节点接口 + 导图/框架字段）、`src/canvas-hierarchy.ts`（多级子白板）、`src/settings.ts:33-49`、`src/editor-guard.ts:19`（`knowstruct-card: true` frontmatter）、`styles.css:567-581`、`assets/knowstruct-home.png`（作者示意图）
 - 本机安装目录：`D:\OneDrive\Obsidian\法\.obsidian\plugins\knowstruct\`（manifest.json、data.json、main.js 验证）
