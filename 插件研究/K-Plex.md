@@ -273,7 +273,8 @@ K-Plex 是一个**空间知识导航器**，灵感来自 TheBrain：始终以一
 | **Wander 漫游** | **右键空白 Plex → 第一项 Wander**（shuffle 图标）/ 命令面板 `K-Plex: Wander` | — | 零配置；底部滑杆调 3–15 秒/步 |
 | 交叉链接显示 | `Settings → K-Plex → Plex behavior → Content visibility → Show cross links`（0.1.2 补进设置页） | `showCrossLinks: false`、`crossLinkOpacity: 85` | 想让外围节点之间的横向连线可见就打开 |
 | 按设备排版 | `Settings → K-Plex → Visual styling` 的 **Shared typography defaults** 与 桌面/平板/手机 各自页 | `typographyProfiles: {}` | 有移动端字号需求再配 |
-| 内嵌编辑器文字缩放 | 中心节点编辑器右上角 **Scale text with Plex zoom / Keep text size**（按笔记记忆） | `embedCentralNode: false` | **必须先开「Editor node / 中心内嵌编辑器」这条路径才用得上**（Excalidraw 自动适配 `excalidrawFitOnNodeOpen: true` 同理，只在编辑器节点里生效） |
+| 中心内嵌编辑器（`embedCentralNode`） | **不在设置页**（`src/settings.ts` 只有接口/默认值/迁移，没有对应控件）。实际入口两处：① **中心节点右上角的角标按钮**（`file-text` 图标，tooltip **Use editor as central node**，`PlexGraph.tsx` L3644-3657）→ 点一下即开启，开启后在编辑器工具条上用 **Use normal central node** 恢复（`CentralNodeEditor.tsx` L212）；② 图获得焦点时 `Alt/Option+.` 打开 K-Plex command palette → **Toggle center editor**（动作 ID `view.center-editor.toggle`，`App.tsx` L938） | `embedCentralNode: false` | 该动作**默认不发布**到 Obsidian 命令面板（不在 `NEW_PUBLISHED` 列表），要全局快捷键需先在 Actions and shortcuts 页打开它的 publication；前提条件 `centralEditorCapable` = 中心是支持内嵌的文件节点（或可嵌入的 URL） |
+| 内嵌编辑器文字缩放 | 开启上面的内嵌编辑器后，编辑器工具条里选 **Scale text with Plex zoom / Keep text size**（按笔记记忆） | `centralNodeMarkdownZoomModes: {}` | 依赖上一行；Excalidraw 自动适配（`excalidrawFitOnNodeOpen: true`）同样只在编辑器节点里生效 |
 | 隐藏连接（保留源链接） | 连接右键 → **Hide connection** | `hierarchy.hidden: ["hidden"]` 已配置 | 可直接用；注意方向性（只在写入该属性的笔记作中心时隐藏） |
 | 删除笔记的清理范围 | 右键 → `Delete note…` 预览 | `removeOntologyLinksOnDelete: true`、`confirmFileDelete: true` | 无需配置；留意中心被删现在会跳回最近节点 |
 | 远程图片 | `Settings → K-Plex → Visual styling → Node styling → Allow remote node images` | `allowRemoteNodeImages: false` | 除非确有需要，保持关闭（会把 IP 暴露给图片主机） |
