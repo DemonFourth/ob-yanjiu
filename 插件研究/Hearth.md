@@ -143,3 +143,50 @@ Hearth 不是一个"把某个笔记当主页"的插件，而是**注册自己的
 7. **不用拖也能摆**：卡片设置 →「尺寸」（`editors.size`）：宽 = 占看板百分比、高 = 像素，可直接填数字；说明文字本身写着"或者拖动卡片的任意边/角"；另有 `resetSize`「恢复默认大小」。
 
 > 一句话：Hearth 的主页是**画布**（类 Figma 自由摆放 + 吸附），不是 widget 网格。加完卡片重叠是它的兜底落位行为，需要手动拖开；想"按顺序往下排"要么关「适应页面」后自己拖，要么用向导生成看板（那次会自动打包）。
+
+## 十、Markets（股票）卡：5 个数据源、3 个搜索源、代码语法
+
+### 数据源（provider，卡片 UI 里的中文标注）
+
+| provider | 报价接口 | 图表接口 | 覆盖 |
+|---|---|---|---|
+| `yahoo`（Yahoo Finance） | `query1/query2.finance.yahoo.com/v8/finance/chart/<symbol>`（报价也从中取） | 同左 | 美股/港股/指数/外汇的通用兜底 |
+| `tencent`（腾讯） | `qt.gtimg.cn/q=<key>`（GBK，需解码） | `web.ifzq.gtimg.cn/appstock/app/minute/query`（分时）、`/appstock/app/fqkline/get?param=`（K线） | A股/沪深京指数/ETF/LOF/港股/美股（key 形如 `sh000001`、`sz159915`、`hk00700`、`usAAPL`） |
+| `eastmoney`（东方财富） | `fundgz.1234567.com.cn/js/<6位代码>.js?rt=<ts>`（实时估值） | `fund.eastmoney.com/pingzhongdata/<代码>.js`（历史净值） | **仅场外基金** |
+| `coingecko`（CoinGecko） | `/api/v3/coins/markets?ids=` | `/api/v3/coins/<id>/market_chart?vs_currency=&days=` | 加密货币 |
+| `frankfurter`（欧洲央行） | `api.frankfurter.app/<起始日>..?from=USD&to=CNY` | 同左 | 外汇（symbol 必须是 `AAA/BBB`） |
+
+刷新调度：`Hr()` 按 provider 分批（`hk=4`）轮转（`Xm()` 轮转游标）+ 缓存（`Ss`/`lu` map，`iW=30*6e4`=30 分钟级），过期判定 `RM()`；**`disableExternalCalls` 打开时整卡显示「已禁用外部请求，无法获取行情」**。
+
+### 搜索源（`$i(query)`，三源并发、各自 `.catch(()=>[])` 静默失败）
+
+1. `kW` = **Yahoo** `/v1/finance/search?q=&quotesCount=10&newsCount=0&listsCount=0`（query1 失败再试 query2）——**总是查询**。
+2. `DW` = **腾讯 smartbox** `smartbox.gtimg.cn/s3/?v=2&q=<词>&t=all&c=1`——**仅当 `OM(query)` 为真才调用**：`OM = /[一-鿿]/.test(q) || /^\d{3,6}$/.test(q.trim())`，即**含汉字 或 纯 3–6 位数字**。响应是 `v_hint="市场~代码~名称~~类型^…"`，`DM()` 解析：类型 `ZS→指数`、`ETF/LOF/基金(jj)`、`GP*→股票`；市场映射 `sh/sz/bj → tencent:<市场><代码>`、`hk → tencent:hk<5位>`、`us → tencent:us<大写代码>`、`jj → eastmoney:<代码>`。
+3. `SW` = **CoinGecko** `/api/v3/search?query=`（取前 3）——**总是查询**。
+
+合并：中文/纯数字时顺序 `[腾讯, Yahoo, CoinGecko]`，否则 `[Yahoo, CoinGecko]`；`PM()` 按 `provider:symbol` 及其跨源别名去重后**截前 12 条**。
+
+### 为什么「1A0001 上证指数」搜不到（本机实测，2026-10-19）
+
+| 探测 | 结果 |
+|---|---|
+| `smartbox…q=1A0001` | `v_hint="N"`（无结果）——`1A0001` 是**东财/同花顺**的指数写法，腾讯体系里上证指数是 `sh000001` |
+| `smartbox…q=上证指数` | 命中 `sh~000001~上证指数~szzs~ZS` + 一批上证综指 ETF ✓ |
+| `smartbox…q=1A0001 上证指数` | `v_hint="N"` —— smartbox 按**整串**匹配，代码+名称拼一起必然空 |
+| `smartbox…q=sh000001` | `v_hint="N"` —— **搜索不认带市场前缀的完整代码**（前缀代码只能走"按输入内容添加"） |
+| `query1.finance.yahoo.com/v1/finance/search` | **HTTP 429 Too Many Requests**；`/v8/finance/chart/AAPL` 同样 429 → Yahoo 源在本机网络恒空（被 `.catch` 吞掉，表现为"没搜索结果"） |
+| `api.coingecko.com/api/v3/search` | **连接超时（HTTP 000）** → 加密源在本机网络恒空 |
+| `qt.gtimg.cn/q=sh000001` / `web.ifzq.gtimg.cn/…fqkline` / `fundgz.1234567.com.cn` / `api.frankfurter.app/2026-10-01..?from=USD&to=CNY` | 全部 200 可用 ✓ |
+
+⇒ **本机可用面：腾讯（A股/指数/ETF/港美股）+ 东财基金 + Frankfurter 汇率；Yahoo 与 CoinGecko 被网络掐掉。**
+
+### 添加行的正确姿势
+
+- 搜索框：**只输一个词**——中文名（`上证指数`、`贵州茅台`、`沪深300ETF`）或纯数字代码（`000001`、`510300`）。
+- 搜不到时用输入框下方的 **「按输入内容添加」(`addTyped`)**（搜索框标签本身就叫「添加」，提示词 `Apple, 沪深300, EUR/USD…`）。它走 `hM` 前缀表 + 正则解析：
+  - 前缀：`yahoo:`/`y:`、`tencent:`/`qq:`/`cn:`、`fund:`/`eastmoney:`/`em:`、`cg:`/`coingecko:`/`crypto:`、`fx:`/`frankfurter:`/`ecb:`
+  - `sh000001`/`sz159915`/`bj…` + 6 位 → 腾讯；`000001.SS|SH|SZ|BJ` → Yahoo（SH 归一为 SS）；`.HK`/`hk…` → 港；`USD/CNY`、`USD-CNY`、`USDCNY=X` → 同时生成 Yahoo `USD…=X` 与 frankfurter `USD/CNY` 两个等价 target
+  - **纯 6 位数字**由 `pM()` 猜市场：**首位 5/6/9→sh、4/8→bj、其余(含 0)→sz** → 所以直接输 `000001` 得到的是 **`sz000001` 平安银行**，要上证指数必须写 `sh000001`
+  - 都不匹配则**兜底当 Yahoo 代码大写**（`1A0001` 就是这样被存成 `yahoo:1A0001` → 卡片显示「暂无数据」）
+- 其它：`styles` 有 8 种（minimal/spotlight/chart/list/tiles/ticker/**portfolio**/lookup），portfolio 模式每个标的可填「持仓数量 + 平均成本」并选基准货币；**「上涨颜色」支持中式配色**：`auto`（跟随 Obsidian 界面语言，中文即红涨绿跌）/ `green`（绿涨红跌）/ `red`（红涨绿跌）；区间 1日/5日/1月/6月/1年/5年。
+- 搜索栏的**即时答案**里 `$AAPL`、`apple stock`、`bitcoin price` 复用同一套 provider（`instant.noQuote` = 「No market data for “X”」），所以本机同样拿不到 Yahoo 类答案。
