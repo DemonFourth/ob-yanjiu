@@ -1,0 +1,129 @@
+# Hearth（主页看板 / 启动面板）
+
+- **插件名称**：Hearth（社区 id `hearth`）
+- **作者**：ondreu（https://github.com/ondreu ，Ko-fi 赞助）
+- **本机安装版本**：**3.4.0**；`minAppVersion: 1.8.7`；`isDesktopOnly: false`（桌面+移动通用）
+- **manifest 描述**：A beautiful, customizable home screen for your vault — search, dashboard, and launcher in one.
+- **本地安装路径**（只读参考）：`D:\OneDrive\Obsidian\法\.obsidian\plugins\hearth\`
+- **取证说明**：GitHub / raw.githubusercontent / api.github 在本机均不可达（`curl` 返回 000 / exit 35），**本文全部结论来自本机已安装的 dist（`main.js` 打包产物 + `manifest.json` + `data.json`）与 vault 配置**；仓库星标数、release 时间线、Changelog、是否有比 3.4.0 更新的版本 **均无法确认**。
+
+## 一、它是什么
+
+Hearth 不是一个"把某个笔记当主页"的插件，而是**注册自己的自定义视图**，把主页画成一个可拖拽网格看板：
+
+| 视图 id（源码 `registerView`） | 用途 |
+|---|---|
+| `hearth-home-view` | 主页看板本体（搜索栏 + 卡片网格 + 背景） |
+| `hearth-folder-view` | 文件夹浏览视图（Folder 卡片/入口打开） |
+| `hearth-rss-reader` | 内置 RSS 阅读器（RSS 卡片的无外链回退阅读面） |
+
+**与 `homepage` 插件（novov，v4.2.2）的区别**：Homepage 是"启动时打开指定 `.md`/`.canvas`/`.base`/workspace 文件"，主页内容全靠 Dataview/Base 自己写；Hearth 是插件自绘的 UI 看板。**本 vault 两者都装了**：`homepage/data.json` 的 `openOnStartup: false`（主页文件 `HomePage` 只留 Ribbon 图标），`hearth/data.json` 的 `openOnStartup: true` → 启动主页实际由 Hearth 接管，无冲突。
+
+主页由 **看板（dashboard/board）** 组成，可建多个，用命令 `hearth:next-dashboard` / `previous-dashboard` 或看板切换器轮换；本机只有一个，名为「主页」。
+
+## 二、核心功能
+
+1. **搜索栏（最强的一项）**：不只是找文件名。
+   - 模糊匹配名称/路径（`find.name`：**跳字母也能命中**）、标签、属性；`searchContents: true` 时**还搜正文**并给片段。
+   - **即时答案（Instant answers）**：直接在结果上方回答查询本身——四则运算、货币换算、股价、天气、Wikipedia 摘要等，可逐条勾选（`hiddenInstantAnswers`）。注意：**联网答案只对"需要联网的查询"才发请求**。
+   - 可当命令面板用（占位符本机为 `Search or command`），可选搜索引擎为 **内置 / Omnisearch**（`searchEngine: "builtin"`，未装 Omnisearch 时设置页给出安装链接）。
+   - 「搜索栏旁边的按钮」二选一：新建笔记 / 用搜索框内容做**在线搜索**（`newNoteButtonMode`，旧值 `split` 会被迁移为 `newNote`）。
+   - 命令 `hearth:search-tips` 打开内置的「搜索栏能做什么」说明页。
+2. **看板卡片**：12 列网格（本机 `gridColumns: 12`、`rowHeight: 92`），自由移动/缩放、可选自动避让（`tileAutoFlow`）、卡片可置顶（`pinnedCards`）、可扩展/折叠。
+3. **首次设置向导**：命令 `hearth:run-setup`（设置 → About →「构建看板」）。回答"你怎么工作 / 装了哪些插件"后**自动生成一个全新看板**——源码明确：只加新看板，绝不改动已有看板，也**不会改 vault 级设置**，所有开关只落在那一个看板上。本机 `setupStatus: "done"`，「主页」看板即其产物。
+4. **看板图库（Gallery）**：内置远程画廊浏览器（浏览/排序/发布他人做的 dashboard），URL 存 `galleryUrl`（本机 `https://gallery.o-uhnavy.com`）；`authorKey` 为发布用作者密钥（本机未设置）。分类含 Getting things done / Planning / Study / Writing / Work / Personal / Minimal / Information-dense，排序 Trending / Top / Newest / Most installed。
+5. **外观**：背景类型（默认天空动画 `backgroundSkyDesign/SkyAnimate`、纯色、库内图片、外链图片 URL）+ 透明度/模糊/布局（整屏或横幅 `bannerHeight/bannerFade/bannerFullWidth`）；卡片表面（透明度、模糊、圆角、边框宽）；卡片设计语言 **Classic / Material 3 Expressive**（本机 `expressive`，标题栏可隐藏 `hideCardHeaders`）；标题取色目标 `themeColorTarget`（标题/Tab 图标/两者/不取）；内容宽度 `maxWidth: 1600` / `fullWidth`。
+6. **省电/性能档**：`performanceTier`（`full` / `lowPower` 等，低电量下换纯色背景 `lowPowerBackgroundColor`）、`pauseWhenUnfocused: true` 失焦暂停动画、`mobilePerformanceTier: "balanced"`。
+7. **手机端**：窄窗堆叠（`stackOnNarrow` + `narrowWidth: 700`）、`mobileSearchOnly`（手机只显示搜索框）、**底部动作栏** `mobileActionButtons`（本机 4 个：新建笔记 / 新建绘图 / 录音 / 今天的日记，全部是"命令按钮"可增删改）。
+8. **隐私开关**：`disableExternalCalls: false`（开为 true 时**阻断 Hearth 发出的全部出站请求**：Jira、外部日历、RSS、计算器汇率、以及 URL 形式的背景/图标）。
+9. **多设备同步友好**：`liveSettingsSync: true` → 别的设备改的看板布局，同步进来后**立刻生效**而不用重启；`liveRefresh: false` → 打开的主页是否随库变更实时刷新（Recent/Bookmarks/查询卡；实测切回 Hearth 标签总会刷新）。
+10. **备份**：设置页 Backup 分区可导出/导入布局与设置（也支持把 `hearthSettings` 标记写进笔记之类的外壳，报错文案提到"没找到 hearthSettings 标记或布局"）。
+
+## 三、卡片类型（源码 `uC` 分类表，41 种）
+
+| 分类 | 卡片 |
+|---|---|
+| **notes** | Embedded note（嵌入笔记）、**Daily note (today)**、Periodic note、Journal note、Image、Slideshow、Canvas、Excalidraw、Base、Recent files、Folder、Favorites、Bookmarks |
+| **planning** | Tasks、Calendar（schedule）、Mini calendar、Clock & greeting |
+| **vault** | Query（保存的搜索）、Search bar、Vault statistics、Activity heatmap |
+| **tools** | Links / launchpad、Commands、Text / jot-down、Calculator、Web page (iframe) |
+| **integrations** | Templater、Dataview、Datacore、Git、Jira、RSS、Weather、Markets、World tension、Operon（tasks / board / agenda / timer）、Plugin view (beta，把任意 Obsidian 视图嵌进卡片) |
+| **fun** | Pet、Vault Pet、Vault Pet House |
+
+> `Journal note` 与 `Daily note (today)` 是**两种卡片**：后者读**核心日记插件**，前者是 `periodic` 卡的一种预设（`{kind:"periodic",periodic:{source:"journals"}}`，走 Periodic Notes 类插件的 journal 周期）。
+
+## 四、命令（源码 `addCommand`，9 条 + 动态）
+
+`hearth:open-home` 打开主页看板 / `new-note` 新建笔记（默认位置）/ `new-drawing` 新建 Excalidraw 绘图 / `record-voice` 开始-停止录音 / `open-daily-note` **打开今天的日记** / `run-setup` 运行设置向导 / `search-tips` 显示搜索技巧 / `next-dashboard`、`previous-dashboard` 切换看板；另有 `registerDashboardCommands()` 为每个看板注册的"切换到看板 N / 打开看板 N"。Ribbon 侧边栏图标 = Open Hearth home。
+
+`new-drawing` 硬依赖 Excalidraw（未启用则提示"请启用 Excalidraw"），`record-voice` 硬依赖核心**录音机**插件。
+
+## 五、设置页结构（8 个分区，索引页按 4 组归类）
+
+分组：Look & feel / How it works / Data & plugins / Etc。
+
+| 分区 | 管什么 |
+|---|---|
+| Appearance | 设计语言、标题与图标、背景、低电量、搜索栏显示/占位符/搜正文/即时答案/搜索引擎/在线搜索引擎、新建笔记按钮与其作用、新建笔记落点（模板/文件夹/文件名）、卡片主题取色 |
+| Search | 搜索栏与各结果源 |
+| Dashboard | 网格、卡片表面样式、整理按钮可见性、看板切换器可见性、fit to page、compact、隐藏筛选项 |
+| Behaviour | 启动打开、替换空新标签、打开方式（`openIn` 可按 link/search/card/newNote 分别覆盖）、从外部打开链接时如何处理 Hearth 标签（`openFromOutside`）、实时刷新、外部设置热加载、禁用外部调用、性能档 |
+| Mobile | 堆叠布局、窄宽阈值、仅搜索、手机动作栏按钮 |
+| Integrations | TaskNotes/Kanban 字段名、文件图标（`customFileIcons` + `iconizeIconProperty: icon`）、frontmatter 标题（`frontMatterTitles`）、Operon（`operonIntegration` / `operonWrites` 写权限）、其它被读取的插件 |
+| Backup | 导出/导入布局与设置 |
+| About | 版本、What's new、设置向导、反馈/Ko-fi |
+
+**注意层级**：大量"全局设置"其实**每张看板可各自覆盖**（本机「主页」看板自带 `header/showSearch/compact/background/backgroundLayout/fitToPage`）——看板设置弹窗里明确写"显示或隐藏**本看板**搜索栏旁按钮"等措辞。要改某块主页的外观，去那个看板的设置，而不是全局设置。
+
+## 六、「创建今天的笔记」= 创建日志（本机问题的正解）
+
+用户看到的「创建今天的笔记」是** Today 卡片（`kind:"daily"`）在"今天还没有笔记"时的空状态按钮**，链路在源码里是硬编码委托：
+
+1. 卡片渲染函数 `Y_(view, card, el, ...)`：先用 `We(app)` 取**核心 Daily notes 内部插件**；取不到 → 卡片显示「请启用核心插件"日记"」空状态（`cards.empty.dailyEnable`）。
+2. 有核心插件但今天的笔记不存在 → 画空状态 + 按钮 `cards.daily.createToday`（zh：**「创建今天的笔记」**），点击执行：
+   ```js
+   e.app.commands.executeCommandById("daily-notes")
+   ```
+   ——**直接调 Obsidian 核心日记插件的命令**，不是 Hearth 自己建文件。
+3. 今天的笔记已存在 → 卡片变成该笔记的预览（或 `editable` 时的就地编辑器），右上角一个「打开今天的笔记」按钮（`cards.daily.openToday`，笔形图标，受 `showOpenButton` 控制）。
+4. 卡片设置里 Hearth 自己也写明了这一点（`editors.daily.info`，名称「日记」）：*"今天的笔记按核心日记插件的日期格式与文件夹解析，编辑时卡片实时刷新。"*
+5. Hearth 命令 `hearth:open-daily-note`（zh「打开今天的日记」）实现 `openDailyNote()` 第一件事也是检查核心 `daily-notes` 是否启用，未启用只弹提示 `notices.enableDailyNotes`（zh「Hearth：请启用核心插件"日记"」）。
+
+本 vault 的落点由 `D:\OneDrive\Obsidian\法\.obsidian\daily-notes.json` 决定：
+
+```json
+{ "format": "YYYYMMDD_dddd", "folder": "2-Areas/Journal" }
+```
+
+**所以「创建今天的笔记」在 Hearth 里就是"创建今天的日记"**（写进 `2-Areas/Journal/20261019_星期日.md` 之类），命名与"日记/日志"位置都来自核心插件，Hearth 只是入口与展示层；这也与 Quick Memo 记忆里的日记路径一致。
+
+### 能不能关掉？
+
+**没有"Hearth 全局关掉日记功能"的开关**（设置页 8 个分区里没有 daily-note 项，daily 相关只有卡片自身设置）。要的是"主页上别出现它"，按入口分别处理：
+
+| 入口 | 关法 | 说明 |
+|---|---|---|
+| Today 卡片整体 | 卡片设置（齿轮）→ 底部红色 **「移除卡片」** → 确认「从看板中移除"Today"吗？」 | 最直接。想留卡片只减干扰：`打开按钮`（`showOpenButton`）关掉可去掉"打开今天的笔记"按钮；但**空状态那个「创建今天的笔记」按钮没有独立开关**，源码里是无条件画的 |
+| Quick actions 里的「今天的笔记」磁贴 | 该 `commands` 卡片的设置 → Commands 列表 → 该行垃圾桶图标「移除命令」 | 本机 `data.json` 里这条是 `{id:"daily-notes", name:"今天的笔记", icon:"calendar-check"}`，**存的是 Obsidian 命令 id**；由设置向导按"你用了日记"自动加（`nZ()`），删掉只影响这张卡片 |
+| 手机端动作栏的「Daily note」 | 设置 → Mobile → 动作栏按钮，删/改 `hearth:open-daily-note` 那条 | 本机 4 个按钮之一 |
+| 核心日记插件本身 | 关闭核心插件「日记」 | Hearth 的 Today 卡片会退化成「请启用核心插件"日记"」空状态，**不推荐**：不是隐藏而是报错 |
+
+> 移除卡片是可逆的：以后在整理模式用「添加卡片 → notes → Daily note (today)」加回来即可，卡片配置只存在 `hearth/data.json` 的对应看板里。
+
+## 七、联动与依赖（本机相关部分）
+
+- **核心插件**：Daily notes（Today 卡片 / `open-daily-note`）、Audio recorder（录音）、Bases（`embed` 卡嵌 `.base` 时要启用）。
+- **社区插件被 Hearth 直接读取**：Excalidraw（新建绘图 + Canvas/excalidraw 卡片）、Dataview、Datacore、Templater（一键用模板建笔记卡片）、TaskNotes、Kanban（Tasks 卡片列）、Git、Periodic Notes 类（Periodic/Journal 卡片）、Omnisearch（搜索引擎可切）、**Operon**（同作者的 TODO 插件，走其 Developer API；本机 `operonIntegration: true` 但 `operonWrites: false` = 只读）。
+- **与 `journal-partner` 的关系**：两者互不相干。Journal Partner 是"在某标题下按时间戳追加段落"，Hearth 只负责把核心日记那条命令的入口画在主页上。
+- **依赖 Dataview 的只有 Dataview 卡片**，其它卡片不硬依赖它。
+
+## 八、注意事项
+
+1. **主页不是文件**：`hearth-home-view` 是插件视图，不能像 `HomePage.md` 那样被链接/被其它插件当文件处理；想深链进主页只能靠命令。
+2. **命令 id 会失效**：Commands/Links 卡片存的是命令 id 快照 + 一份本地化 `name`（本机「今天的笔记」）。若对应插件被禁用/改名，磁贴点了没反应（`notices.couldNotOpenDaily` 兜底弹提示）。
+3. **联网的东西不少**：在线搜索、即时答案中的股价/汇率/天气、RSS、Markets、World tension、Jira、URL 形式的背景/图标、看板画廊。**只想要本机数据就把 `disableExternalCalls` 打开**。
+4. **设置即数据**：所有看板布局都在 `plugins/hearth/data.json`（本机约 6.6 KB），手改/同步覆盖会被 `liveSettingsSync` 即时读回；备份它等于备份整个主页。
+5. **向导不改全局**：`run-setup` 只会新增一个看板并把选择写在那块看板上；重复运行可生成多块对比。
+6. **翻译**：dist 内内置多语言（含简体中文 `zh`），界面跟随 Obsidian 语言；本机可见 zh 文案（排列/卡片设置/移除卡片/可编辑/打开按钮等）。
+7. **打包产物不可读性**：`main.js` 2.2 MB、esbuild 单文件、行超长，调试只能靠 `grep -o` 取上下文；`styles.css` 724 KB（含 Material 3 Expressive 令牌）。
+8. **本机上手指引**：主页搜索栏旁按钮本机 `newNoteButtonMode: "newNote"`（新建笔记），且 `newNoteTemplate/newNoteFolder/newNoteFilename` **全为空** → 走 Obsidian 全局"新建笔记位置"（本 vault `app.json`：`newFileLocation: folder` + `newFileFolderPath: "0-Inbox"`）。

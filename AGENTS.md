@@ -60,6 +60,7 @@ Obsidian-chajian/
 - [Section Reader](./插件研究/Section%20Reader.md) — 按根级 `---` 分隔线把长笔记切成卡片逐段阅读，不拆文件；v0.3.1 起聚焦叠加在原生 Markdown 视图上，可选原生编辑（Templater 兼容）；仅 1 个设置项，内置中文，无默认快捷键，要求 Obsidian ≥ 1.8.7
 - [Side-Notes](./插件研究/Side-Notes.md) — Tufte 式边注插件（GitHub `cparsell/sidenotes`，社区 id `side-notes`，v0.5.5 / 2026-10-06）；边注分「编号 Sidenote」与「无编号 Margin Note」两种，均可显示在左/右边距并支持边注内编辑（点击编辑、回车确认、Shift+Enter 换行）；两种书写格式（Markdown 脚注 `[^1]` 仅阅读模式 / HTML `<span>` 编辑阅读都生效且支持 PDF 导出）；动态字号、窄窗自动隐藏；原「Sidenotes」因社区重名改名 Side-Notes，灵感源自 FelixHT 同名插件
 - [KnowStruct](./插件研究/KnowStruct.md) — 知识项目式的卡片/Canvas/OCR 管理（GitHub `Jackyun6/knowstruct`，id `knowstruct`，v2.9.1，minObsidian 1.7.2，PolyForm Noncommercial）；`.sccard` 卡片 + 原生 Canvas 白板（多级子白板/导图/框架容器）+ PDF 荧光笔与框选截图 + MinerU OCR；**选中文字浮出的「生成卡片」按钮为硬编码、无任何设置项可关**（`main.ts:3590` 无条件调用），可用 CSS snippet `display:none` 隐藏（workaround），等价入口为命令「将所选文本生成 Canvas 卡片」与编辑器右键菜单
+- [Hearth](./插件研究/Hearth.md) — 自绘主页看板插件（id `hearth`，本机 v3.4.0，minApp 1.8.7，桌面+移动）；非"打开某笔记"而是注册 `hearth-home-view` 视图：多看板 12 列网格 + 41 种卡片（notes/planning/vault/tools/integrations/fun）+ 强搜索栏（模糊名/正文/**即时答案**：算式·货币·股价·天气·Wikipedia）+ 命令启动器；首次向导只新增看板不改全局；内置远程看板画廊 `gallery.o-uhnavy.com`；`disableExternalCalls` 一键断外网；**GitHub 本机不可达 → 星标/Changelog/最新版本无法确认，全文以本机 dist 取证**；**关键答疑**：卡片上「创建今天的笔记」按钮源码为 `executeCommandById("daily-notes")`，**硬编码委托核心日记插件**（本 vault 落点 `2-Areas/Journal/YYYYMMDD_dddd`，即"日志"），Hearth 无全局开关可关日记功能，只能在卡片设置里「移除卡片」/删 Quick actions 磁贴/删手机动作栏按钮（Today 卡空状态的创建按钮无独立开关）
 
 ## 已研究仓库
 
