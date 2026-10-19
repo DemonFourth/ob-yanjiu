@@ -127,3 +127,19 @@ Hearth 不是一个"把某个笔记当主页"的插件，而是**注册自己的
 6. **翻译**：dist 内内置多语言（含简体中文 `zh`），界面跟随 Obsidian 语言；本机可见 zh 文案（排列/卡片设置/移除卡片/可编辑/打开按钮等）。
 7. **打包产物不可读性**：`main.js` 2.2 MB、esbuild 单文件、行超长，调试只能靠 `grep -o` 取上下文；`styles.css` 724 KB（含 Material 3 Expressive 令牌）。
 8. **本机上手指引**：主页搜索栏旁按钮本机 `newNoteButtonMode: "newNote"`（新建笔记），且 `newNoteTemplate/newNoteFolder/newNoteFilename` **全为空** → 走 Obsidian 全局"新建笔记位置"（本 vault `app.json`：`newFileLocation: folder` + `newFileFolderPath: "0-Inbox"`）。
+
+## 九、看板布局模型：自由画布，不是流式网格（加卡片会重叠的根因）
+
+**几何存两套值**：每张卡片除网格 `x/y/w/h` 外还有 `fx/fw`（**横向位置与宽度 = 占看板宽度的百分比**）与 `fy/fh`（**纵坐标与高度 = 像素**）。CSS 上 `.hearth-grid{position:relative}`、`.hearth-card{position:absolute}`（`styles.css:1692/1716`）→ **卡片是按坐标贴上去的，天然允许重叠，不存在"往下排队"的自动流**。
+
+1. **拖动确实存在，但只在排列模式下、且没有可见把手**：源码 `IF()` 给每张卡盖一层 `hearth-card-overlay`（`styles.css:10522`：`inset:0; z-index:5; cursor:grab; background:transparent`）+ **8 个方向手柄** `hearth-resize-handle is-{n,s,e,w,ne,nw,se,sw}`。所以：**按住卡片任意位置拖 = 移动；拖边/角 = 缩放**；光标变 grab 是唯一提示。松手时把落点像素矩形反算回 `fx/fy/fw/fh`（`V8()` 换算 → `ex()` 写回；**fit 模式走另一条 `Ry()`**）。
+2. **有对齐吸附**：`q8()` 收集其它卡片的左/中/右、上/中/下边界（含 ±间距）作为 `xTargets/yTargets`，`Yd()` 在阈值内吸附并画出 `.hearth-align-guide` 辅助线。
+3. **没有任何碰撞消解/自动重排**：全库无 `autoArrange`/`tidy`/`snap to grid` 类实现；唯一的打包算法 `rZ()`（内部 `Jx`/`aZ`/占用栅格 `_$`/碰撞检测 `Xx`）**只在设置向导生成看板时跑一次**，用户手动加卡片不走它。
+4. **新卡片的自动落位算法 `Hy()` 会主动造成重叠**：它只在"**已有内容底部 p 之内**"按行(`rowHeight+间距`)、列(`列宽+间距`)步进找无碰撞的空位；**找不到就落到 `x=0, y = p − 自身高度`**（贴着内容底部、左上对齐）→ 必然压住左列最下面那张卡，**且不会把看板往下扩一行**。
+   - 本机实测（`面板 2`，`data.json` 2026-10-19 10:26）：Folder `fy 0 / fh 416` ⇒ 内容底部 p=416；加 Activity（`fh 308`）得 `fy 108 = 416−308`；再加 Notes（`fh 200`）得 `fy 216 = 416−200` —— 与截图里三张卡叠在左上一模一样。
+5. **「适应页面」会让"往下排"彻底做不到**：取值 `ma(board) = board.fitToPage ?? 全局 fitToPage`。本机「主页」看板显式 `fitToPage:false`（可滚动），而新建的「面板 2」没有该字段 → **跟随全局 `fitToPage:true`** → 看板被锁成一屏：CSS `.hearth-fit .hearth-grid{overflow:hidden}` 把超出部分裁掉，拖动时 `boardHeight = 视口高`（非 fit 模式是 `Infinity`）→ **纵向被夹在 `boardHeight − 卡片高`，拖不出这一屏**。
+   - 解法：**面板设置 → 「适应页面」→ 选「滚动」**（三态下拉：`使用全局默认（适应）` / `适应` / `滚动`）。
+6. **窄窗（stacked）模式下不能移动**：`isStacked() = isNarrow() && stackOnNarrow`（本机 `narrowWidth: 700`）。堆叠布局是流式的，改由 `RF()` 只挂**一个底部手柄** `hearth-resize-handle is-s is-stacked-grip` 调高度，位置由阅读顺序决定；键盘/TUI 路径（`onPointerDown`）在 `this.stacked` 时直接 return。
+7. **不用拖也能摆**：卡片设置 →「尺寸」（`editors.size`）：宽 = 占看板百分比、高 = 像素，可直接填数字；说明文字本身写着"或者拖动卡片的任意边/角"；另有 `resetSize`「恢复默认大小」。
+
+> 一句话：Hearth 的主页是**画布**（类 Figma 自由摆放 + 吸附），不是 widget 网格。加完卡片重叠是它的兜底落位行为，需要手动拖开；想"按顺序往下排"要么关「适应页面」后自己拖，要么用向导生成看板（那次会自动打包）。
