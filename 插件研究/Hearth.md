@@ -220,3 +220,31 @@ Hearth 不是一个"把某个笔记当主页"的插件，而是**注册自己的
 3. **用搜索栏的天气即时答案**（`weather Prague`、`london forecast`）——那条路带 `language=zh`，中文地名可用；但它只取第一条结果，可能不是你要的那个（如「上海」会先给上海市，浙江那个排后面）。
 
 其它：卡片样式 6 种（`minimal`/`compact`/`detailed`/`forecast`/`artistic` 手绘天空/`moon` 当晚月相）；`design` 分 Classic 与 Material 3 Expressive；卡片设置里有**「单位」分区**：温度 `c/f`、风速 `kmh/ms/mph/kn`、降水 `mm/inch`（选"默认值"时不写字段）；新选地点时的初值由 `kN()` 按 `navigator.language` 后缀猜（`-US`/`-LR`/`-MM` → ℉/mph/inch，否则 ℃/kmh/mm）；`fixed:<天气>:<day|night>` 是把天空背景钉死为某种天气的写法；`disableExternalCalls` 打开时该卡显示「已禁用外部请求」。
+
+## 十二、Links / launchpad 卡（`kind:"links"`）：三种磁贴的启动台
+
+**定位**：手机主屏式的"图标启动台"。一张卡里摆 N 个磁贴，每个磁贴是 `{label, icon, type, target}`，`type` **只有三种**（zh 标签：笔记 / 网址 / 命令）。
+
+点击行为（源码 `xD()`，逐类型硬分叉）：
+
+| 类型 | 行为 | 备注 |
+|---|---|---|
+| `note` | `getAbstractFileByPath(target)` 命中 → 在 Obsidian 内打开（来源标记 `"link"`）；未命中 → 退化成 `openLinkText`（可能落到"不存在的新建页"） | **打开位置跟随 设置 → Behaviour → 打开方式 → 「Links」**（该项说明原文：*"笔记里的链接、任务，以及 Links 卡片"*），本机为 `default` → 继承全局 `openIn: "tab"`（新标签）。可选四态：新标签 / 当前标签（替换 Hearth）/ 分栏 / 新窗口 |
+| `url` | `window.open(target, "_blank")` | **永远丢给系统浏览器**，不会在应用内显示；要在 Obsidian 里嵌网页得用 `web`（iframe）卡 |
+| `command` | `executeCommandById(target)` | 存的是命令 id 快照，插件禁用/改名后静默失效（与 Commands 卡同病） |
+
+**卡片设置里每行的控件**（`oK()`）：标签输入框 → 图标输入框 → 类型下拉 → （命令类型时）「选择命令…」按钮 / （笔记·网址时）目标输入框（占位符「目标（笔记路径）」或 URL）→ 上移 / 下移 / 移除；底部「添加链接」。用「选择命令…」时会自动回填 `target=命令id`、`label=命令名`、`icon=命令自带图标`（除非你已改过）。
+
+**图标**（`editors.iconHelp`）：填 **Lucide 图标 id**（如 `home`、`star`、`calendar`，去 lucide.dev/icons 挑），或填 **库内图片路径**（如 `Attachments/icon.png`）用自定义图。
+
+**磁贴排布**：卡内是自由摆放（可拖、可拖角缩放，`tileSizing` 默认 `scale`），并有一个 Commands 卡同款的 **「自动平移磁贴（beta）」**（`tileAutoFlow`，默认关）——开了以后磁贴会像手机 widget 那样互相挤开；**注意这只管卡片内部的磁贴，看板级的卡片仍然没有避让**（见 §九）。空卡显示占位提示 `cards.empty.linksEmpty`。
+
+### 与两张近亲卡片的分工
+
+| 卡 | 能放什么 | 适合 |
+|---|---|---|
+| **Links / launchpad** | 笔记 + 网址 + 命令，逐磁贴自定义图标/标签，可拖拽排版 | 混合启动台：每天要点开的几个外部站点 + 收件箱/项目主页 + 同步 Git、开 Excalidraw 这类命令 |
+| **Commands**（`kind:"commands"`） | 只能放命令 | 纯"动作按钮区"（新建笔记/快速切换/搜索/命令面板），首次向导默认给的就是它 |
+| **Favorites**（`kind:"favorites"`） | 收藏的**笔记**，列表或网格视图，勾选管理 | 一组"文档入口"，会跟着文件改名/移动自动更新；不能放网址和命令 |
+
+> 手机端：底部**动作栏按钮与 Links 磁贴同构**——设置原文：*"每个按钮可以运行命令、打开笔记或文件、或打开网址，就像启动台磁贴一样"*；并且在"手机仅搜索"模式（`mobileSearchOnly`）下，这一排按钮会**取代搜索栏旁的「新建笔记」按钮**，改显示在搜索框与筛选下方。本机 4 个按钮恰好都配成了命令（新建笔记/新建绘图/录音/今天的日记）。
