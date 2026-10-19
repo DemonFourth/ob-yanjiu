@@ -190,3 +190,33 @@ Hearth 不是一个"把某个笔记当主页"的插件，而是**注册自己的
   - 都不匹配则**兜底当 Yahoo 代码大写**（`1A0001` 就是这样被存成 `yahoo:1A0001` → 卡片显示「暂无数据」）
 - 其它：`styles` 有 8 种（minimal/spotlight/chart/list/tiles/ticker/**portfolio**/lookup），portfolio 模式每个标的可填「持仓数量 + 平均成本」并选基准货币；**「上涨颜色」支持中式配色**：`auto`（跟随 Obsidian 界面语言，中文即红涨绿跌）/ `green`（绿涨红跌）/ `red`（红涨绿跌）；区间 1日/5日/1月/6月/1年/5年。
 - 搜索栏的**即时答案**里 `$AAPL`、`apple stock`、`bitcoin price` 复用同一套 provider（`instant.noQuote` = 「No market data for “X”」），所以本机同样拿不到 Yahoo 类答案。
+
+## 十一、Weather 卡：地点识别走 Open-Meteo，卡片搜索漏传 language（中文地名搜不到的根因）
+
+**唯一地点源 = Open-Meteo Geocoding**（免费、无需 key）：`uf(query, opts)` → `https://geocoding-api.open-meteo.com/v1/search?name=<词>&count=8&format=json`，可选 `&language=<zh|en|…>`；`try/catch` 后**失败一律返回空数组**（所以网络问题与"真没结果"在 UI 上长得一样）。结果 `yq()` 归一为 `{name, region, lat, lon, timezone, country}`；预报走 `api.open-meteo.com/v1/forecast`。
+
+**全库只有两个调用点，参数不一致**：
+
+| 调用点 | 传参 | 后果 |
+|---|---|---|
+| 搜索栏天气即时答案 `loadWeather()` → `uf(t,{language:r})`，`r = vN() = yN(界面语言) ?? "en"` | **带 language**（本机界面中文 → `zh`） | 中文地名可用；结果按 `语言\|小写查询` 缓存，**只取第一条** |
+| **天气卡片设置里的「搜索」框** `kG()` → `uf(o,{disabled:t.disabled})` | **不传 language** | Open-Meteo 按默认（英文）名匹配 → **中文地名零结果** |
+
+本机实测（2026-10-19，直连该 API）：
+
+| 请求 | 结果 |
+|---|---|
+| `name=上海`（无 language） | `{"generationtime_ms":0.09}` —— **连 `results` 字段都没有** |
+| `name=上海&language=zh` | ✅ 上海·上海市·中国 / 上海·浙江·中国 |
+| `name=北京`（无 language） | 同样零结果 |
+| `name=Shanghai`（无 language） | ✅ 返回 Shanghai, China（英文名可匹配） |
+
+⇒ 卡片里搜「上海」没结果 = **Hearth 3.4.0 这个调用点漏传 `language` 参数**，不是网络、不是 Open-Meteo 不支持中文（它支持 `language=zh`）。
+
+**三条可用路径**：
+
+1. **搜英文名**：卡片里输 `Shanghai` / `Beijing` / `Tokyo` 即可命中（默认英文名匹配）。
+2. **绕过搜索直接填坐标**：卡片设置 →「坐标」（`editors.coordinates`，说明文字就是"如果您不想搜索的话"）填 `纬度 31.2222` / `经度 121.4581`，再用「标签」(`placeName`) 给它起中文名「上海」。等价地，"地点"串本身可写成 `31.2222,121.4581,上海`（解析器 `fN()`：`lat,lon[,名字]`，校验 `|lat|≤90`、`|lon|≤180`）。
+3. **用搜索栏的天气即时答案**（`weather Prague`、`london forecast`）——那条路带 `language=zh`，中文地名可用；但它只取第一条结果，可能不是你要的那个（如「上海」会先给上海市，浙江那个排后面）。
+
+其它：卡片样式 6 种（`minimal`/`compact`/`detailed`/`forecast`/`artistic` 手绘天空/`moon` 当晚月相）；`design` 分 Classic 与 Material 3 Expressive；卡片设置里有**「单位」分区**：温度 `c/f`、风速 `kmh/ms/mph/kn`、降水 `mm/inch`（选"默认值"时不写字段）；新选地点时的初值由 `kN()` 按 `navigator.language` 后缀猜（`-US`/`-LR`/`-MM` → ℉/mph/inch，否则 ℃/kmh/mm）；`fixed:<天气>:<day|night>` 是把天空背景钉死为某种天气的写法；`disableExternalCalls` 打开时该卡显示「已禁用外部请求」。
