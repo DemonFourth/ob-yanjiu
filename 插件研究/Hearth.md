@@ -202,6 +202,104 @@ Hearth 不是一个"把某个笔记当主页"的插件，而是**注册自己的
 - 其它：`styles` 有 8 种（minimal/spotlight/chart/list/tiles/ticker/**portfolio**/lookup），portfolio 模式每个标的可填「持仓数量 + 平均成本」并选基准货币；**「上涨颜色」支持中式配色**：`auto`（跟随 Obsidian 界面语言，中文即红涨绿跌）/ `green`（绿涨红跌）/ `red`（红涨绿跌）；区间 1日/5日/1月/6月/1年/5年。
 - 搜索栏的**即时答案**里 `$AAPL`、`apple stock`、`bitcoin price` 复用同一套 provider（`instant.noQuote` = 「No market data for “X”」），所以本机同样拿不到 Yahoo 类答案。
 
+### Markets 图表：纯 SVG 手写折线，无第三方图表库（移植取证）
+
+**结论先行**：Hearth 3.4.0 的股票图全部由 `Wl(el, series, opts)` 手绘 SVG（`createSvg("svg")` + `polyline`/`polygon`/`line`），**没有引入 ECharts / Chart.js / D3 或任何图表依赖**；dist 中与图表相关的原语只有 `viewBox`、`polyline`、`vector-effect`。
+
+#### 数据形状（移植时的输入契约）
+
+```js
+series = {
+  points: [{ t: <毫秒时间戳>, v: <数字收盘价> }, ...], // 时间升序，不保证等间隔
+  baseline: <数字|null>   // 虚线基准：1d 用昨收，其余用首点/首根K线
+}
+```
+
+各 provider 解析器都归一成这个形状：
+
+| provider | 解析函数 | 取点方式 | baseline |
+|---|---|---|---|
+| Yahoo | `lk()` | `timestamp[]` 与 `indicators.quote[0].close[]` 按下标配对，跳过空值 | `chartPreviousClose` |
+| 腾讯分时 | `vM()` | 分钟串 `"HHMM 价格"`，拼上响应里的 `date`，时间按 `YYYYMMDDHHMMSS` 解析 | 昨收（`prevClose`） |
+| 腾讯 K 线 | `kM()` | `qfqday/day/qfqweek/week` 取第一个数组；每根取第 3 列（收盘），时间统一 `T15:00:00+08:00` | **首根 K 线收盘价**，并从 points 中移除 |
+| 东财基金 | `TM()` | `Data_netWorthTrend` 的 `{x,y}`（净值） | 窗口前一日的值 |
+| CoinGecko | `xM()` | `prices[[ts,price]]`（自动按所选天数返回） | 首点 |
+| Frankfurter | `AM()` | `rates[date][to]`，时间 `T16:00:00Z` | 前一日 |
+
+缓存两层：报价 `Ss: Map<"provider:symbol", {value, fetched, failedAt}>`（`ge()` 读）、序列 `lu: Map<"provider:symbol@range">`（`mn()` 读）。
+
+#### 绘制算法（`Wl`，核心不到 40 行）
+
+1. 容器 `div.hearth-market-chart` 带方向 class（`is-up` / `is-down` / `is-flat`，由末值减 baseline 判断）；`points.length < 2` 直接返回空容器。
+2. **固定坐标系**：`viewBox="0 0 100 40"` + `preserveAspectRatio="none"`，靠 CSS 拉伸到任意尺寸；`vector-effect="non-scaling-stroke"` 保证线宽不被横向拉伸。
+3. **X 轴 = 索引等距，不是时间比例**：`x(i) = i/(N-1)*100` → 隔夜/停牌缺口不留空、直接连线。想要时间轴必须自己改这里。
+4. **Y 轴自适应**：`min/max` 取所有 `v`（有 baseline 时也算入），`y(v) = min===max ? 20 : 37 - (v-min)/(max-min)*34`（上下各留 3px）。
+5. 三笔图形：
+   - `polygon.hearth-market-chart-fill`：`0,40 <全部点> 100,40`，`fill:currentColor; opacity:.1`（Expressive 主题 `.18`）
+   - `polyline.hearth-market-chart-line`：`fill:none; stroke:currentColor; stroke-width:1.5px`（Expressive `2.75px`），`stroke-linejoin/linecap:round`
+   - 可选 `line.hearth-market-chart-base`：baseline 虚线（`stroke-dasharray:3 3`，`var(--text-faint)`）
+6. **无坐标轴、无刻度、无网格、无图例、无 tooltip 库、无曲线平滑**（折线直连）。
+7. **无降采样**：点数即接口返回点数（Yahoo 1d/5m≈78、5y/1wk≈262；腾讯分时≈240）。
+
+#### 交互（仅 spotlight / chart / 详情弹窗）
+
+- `pointermove` 用 `clientX` 相对容器宽度的比例 → `round(ratio*(N-1))` 定位最近点。
+- 三个 **DOM 覆盖层**（不是 SVG 内元素）：`.hearth-market-chart-cursor`（竖线）、`.hearth-market-chart-dot`（圆点，`translate(-50%,-50%)`）、`.hearth-market-chart-readout`（文本 `价格 · 涨跌% · 时间`），以 `left/top` 百分比定位；`ratio>0.5` 时加 `is-right` 把浮层翻到左侧。
+- `pointerleave` / `pointercancel` 移除 `is-tracking`。
+- 点击卡片 → `new vk(...)` 详情 Modal，Modal 复用同一个 `Wl`，只换容器 class。
+
+#### 同一函数、三种尺寸
+
+| 调用点 | class | CSS 尺寸 | 交互 |
+|---|---|---|---|
+| 列表/磁贴缩略图 `GM()` | `hearth-market-spark` | 64×26px | 无 |
+| Spotlight `YM()` / Chart `EW()` 主图 | `hearth-market-chart-main` | `clamp(64px, 34cqh, 220px)` / Chart 用绝对定位 `inset:34% 0 34px` | 有 |
+| 详情弹窗 `vk.draw()` | `hearth-market-chart-detail` | 220px | 有 |
+
+#### 颜色语义（CSS 变量驱动，可直接抄）
+
+```css
+.hearth-market { --m-up: var(--color-green); --m-down: var(--color-red);
+                 --m-flat: var(--text-muted); --m-dir: var(--m-flat); }
+.hearth-market .is-up   { --m-dir: var(--m-up); }
+.hearth-market .is-down { --m-dir: var(--m-down); }
+.hearth-market.is-red-up { --m-up: var(--color-red); --m-down: var(--color-green); }
+.hearth-market-chart { color: var(--m-dir); }  /* 线/填充全靠 currentColor */
+```
+
+`is-red-up` 来自设置 `upColor`：`auto` 跟随界面语言（zh/ja/ko → 红涨绿跌）/ `green` / `red`。
+
+#### 8 种样式与图表的关系（`LW()` 分发）
+
+| style | 展示 | 图表 |
+|---|---|---|
+| `minimal` | 单标的：价格 + 涨跌 | 无 |
+| `spotlight` | 单标的：头部 + 主图 + 区间条 | 主图（交互） |
+| `chart` | 单标的：全出血图，价格叠在图上 | 主图（交互） |
+| `list`（默认） | 全部标的逐行 | 每行 64×26 缩略线 |
+| `tiles` | 网格磁贴 | 磁贴内缩略线 |
+| `ticker` | 横向跑马灯 | 无（CSS `@keyframes` 平移 -50%，悬停暂停） |
+| `portfolio` | 总资产 + 盈亏 + 分配条 + 持仓 | 无 |
+| `lookup` | 卡内搜索 → 选中后复用 spotlight | 选中后主图 |
+
+单标的样式（minimal/spotlight/chart）顶部有 `hearth-market-switcher` 切换 rows，其余展示全部。
+
+#### 单标的数据字段（`quote` 对象）
+
+`{target, name, currency, price, prevClose, change, changePct, open, dayHigh, dayLow, yearHigh, yearLow, volume, exchange, type, state, time, fetched}`
+
+- 头部：名称/代码/交易所、价格+币种、涨跌（`change` 设置：百分比 / 绝对值 / 两者）、市场状态（`tW()` 读 Yahoo `currentTradingPeriod` → open/pre/post/closed）。
+- 区间条 `rf()`：日内（dayLow–dayHigh）、52 周（yearLow–yearHigh），游标位置 `Ym(price, low, high)`。
+- 事实行 `wk()`：开盘价、昨收、成交量（`LM` 缩写）。
+- Portfolio：`Bi(quote, quantity, cost)` 算市值/今日盈亏/总盈亏；`Jm()` 汇总多币种，用 ECB 日汇率 `Dr()` 折算到基准货币（`baseCurrency`，默认取持仓最多的币种）；分配条 8 色循环 `nf`。
+- 详情弹窗额外显示：数据源、数据时间（`asOf`）、外链按钮（Yahoo/Tencent/Eastmoney/CoinGecko，`Ii()`）。
+
+#### 刷新与缓存
+
+- 报价 `Hr()`：按 provider 批处理（`hk=4` 并发）+ 轮转游标 `Xm()` + 单飞去重 `Il()`；市场 `state==="closed"` 时 TTL 抬到至少 30 分钟（`dW()`）。
+- 序列 `Xt()`：1d 用卡片 `refreshMin` 的 TTL，其它周期至少 60 分钟；同一标的的等价 target 依次尝试。
+- `disableExternalCalls=true` → 整卡显示「已禁用外部请求，无法获取行情」。
+
 ## 十一、Weather 卡：地点识别走 Open-Meteo，卡片搜索漏传 language（中文地名搜不到的根因）
 
 **唯一地点源 = Open-Meteo Geocoding**（免费、无需 key）：`uf(query, opts)` → `https://geocoding-api.open-meteo.com/v1/search?name=<词>&count=8&format=json`，可选 `&language=<zh|en|…>`；`try/catch` 后**失败一律返回空数组**（所以网络问题与"真没结果"在 UI 上长得一样）。结果 `yq()` 归一为 `{name, region, lat, lon, timezone, country}`；预报走 `api.open-meteo.com/v1/forecast`。
