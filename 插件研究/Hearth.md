@@ -284,6 +284,14 @@ series = {
 
 单标的样式（minimal/spotlight/chart）顶部有 `hearth-market-switcher` 切换 rows，其余展示全部。
 
+**为什么默认只看到当天曲线**：`fu()` 中 `range = e.range ?? "1d"`（本机 market 配置无 `range` 字段 → 1 日）；而 1 日数据走的是**分时接口**（腾讯 `minute/query`、Yahoo `1d/5m`），天然只有当天。区间 chips（中文「1日/5日/1月/6月/1年/5年」，源码 `bu()`）只出现在：
+
+- spotlight / chart 样式的卡（图表下方 / 底部）；
+- lookup 样式选中某个标的后的详情视图；
+- 点击卡片打开的详情弹窗。
+
+**lookup 列表、list、tiles 的每行缩略线没有 chips**，跨度由卡片设置里的「图表区间」下拉决定（`rangeNames` 中文：一天 / 五天 / 一个月 / 六个月 / 一年 / 五年）；该下拉对 ticker / portfolio / minimal 不显示，且选「一天」时字段不落盘（`range` 写为 `undefined`）。切到 5 日及以上后，腾讯走 `fqkline`、Yahoo 换 `range` 参数，曲线点数会明显变多。
+
 #### 单标的数据字段（`quote` 对象）
 
 `{target, name, currency, price, prevClose, change, changePct, open, dayHigh, dayLow, yearHigh, yearLow, volume, exchange, type, state, time, fetched}`
