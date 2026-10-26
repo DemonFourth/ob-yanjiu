@@ -45,6 +45,17 @@ quarterly: { enabled: false }
 - Navigator 缺 Next/Previous 周期命令（只能日历 UI 点导航），且不被第三方生态读取
 - 结论：路径指定能力等价可迁移；依赖前后导航命令或生态对接则留 Periodic Notes
 
+## 谁在读 Periodic Notes 的配置（移除前必查，本机 grep 实测）
+
+| 插件 | 引用方式 | 移除后影响 |
+|---|---|---|
+| **Journal Partner**（在用） | `shouldUsePeriodicNotesSettings` 链：**优先读 periodic-notes daily 设置** → 回退 Calendar → 回退核心日记，据此定位今天的日记文件 | **高**：回退到核心配置（无 `YYYY/MM` 子目录），时间戳会写到 `2-Areas/Journal/YYYYMMDD_dddd.md` 新文件，日记流断裂——须先把核心日记 format 改成 `YYYY/MM/YYYYMMDD_dddd` |
+| Calendar（拟移除） | daily 圆点/weekly 行读其设置 | 无（随移除消失） |
+| Natural Language Dates（在用） | 同款 shouldUse 链，daily 命令读其设置 | 低：回退核心配置，随核心 format 修正而一致 |
+| Hearth（在用） | 有 periodic 卡类型可指定数据源 periodic-notes/journals，但**看板里 0 张 periodic 卡**；「创建今天的笔记」走核心日记命令 | 无实际影响 |
+| Notebook Navigator（在用） | 不读取该插件，只走核心日记/自带配置 | 无 |
+| obsidian-daily-stats | 目录仅剩 data.json（无 main.js，未启用） | 无 |
+
 ## 注意事项
 
 1. 0.0.17 为老版本，quarterly/yearly 支持与新版可能有差异（新版行为未能联网核实，标注为不确定）
