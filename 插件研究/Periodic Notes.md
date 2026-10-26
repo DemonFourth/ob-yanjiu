@@ -10,7 +10,7 @@
 | 社区 id | `periodic-notes` |
 | 本机版本 | **0.0.17**（极老，minAppVersion 0.10.11，约 2021 年代版本；manifest 描述仍只写 daily/weekly/monthly，quarterly/yearly 是后来加的） |
 | 作者 | Liam Cain（Calendar 插件同作者） |
-| 状态 | 本机**已启用**（community-plugins.json 在列） |
+| 状态 | **已停用**（2026-10-26 迁移完成：核心日记 format 已修 `YYYY/MM/YYYYMMDD_dddd`，插件目录保留未删，其 data.json 配置随之失效） |
 | 定位 | 把日记概念扩展到 周/月/季/年 笔记：每种周期独立配置 文件夹/文件名格式/模板，提供打开与前后导航命令 |
 
 ## 功能面
