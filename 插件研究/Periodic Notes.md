@@ -45,16 +45,24 @@ quarterly: { enabled: false }
 - Navigator 缺 Next/Previous 周期命令（只能日历 UI 点导航），且不被第三方生态读取
 - 结论：路径指定能力等价可迁移；依赖前后导航命令或生态对接则留 Periodic Notes
 
-## 谁在读 Periodic Notes 的配置（移除前必查，本机 grep 实测）
+## 谁在读 Periodic Notes 的配置（移除前必查，本机 grep 全量扫描实测）
+
+**全部 9 个引用方**：journal-partner(7)/calendar(8)/nldates-obsidian(15)/excalibrain(1)/obsidian-kanban(1)/obsidian42-brat(1)/quickadd(1)/hearth(3)/自身(17)。**每一个消费端都是同款 `settings[x].enabled` → 读 format/folder/template，否则回退核心日记/Calendar 的模式**——即都带核心回退，无硬依赖。
 
 | 插件 | 引用方式 | 移除后影响 |
 |---|---|---|
-| **Journal Partner**（在用） | `shouldUsePeriodicNotesSettings` 链：**优先读 periodic-notes daily 设置** → 回退 Calendar → 回退核心日记，据此定位今天的日记文件 | **高**：回退到核心配置（无 `YYYY/MM` 子目录），时间戳会写到 `2-Areas/Journal/YYYYMMDD_dddd.md` 新文件，日记流断裂——须先把核心日记 format 改成 `YYYY/MM/YYYYMMDD_dddd` |
+| **Journal Partner**（在用） | `shouldUsePeriodicNotesSettings` 链：**优先读 periodic-notes daily 设置** → 回退 Calendar → 回退核心日记，据此定位今天的日记文件 | **中**：回退到核心配置，落点随核心 format 修正而一致（修正后无感） |
+| Natural Language Dates（在用） | 同款 shouldUse 链 | 低：随核心 format 修正一致 |
+| ExcaliBrain（在用） | 读 `settings[x].enabled` 取日期关系源 | 低：同款回退 |
+| Obsidian Kanban（在用） | 同款 helper（读 daily/weekly 格式） | 低：同款回退 |
+| QuickAdd（在用） | 读其 settings（对新版 `calendarSets` 格式报错提示，0.0.17 无此结构） | 低：同款回退 |
+| BRAT（在用） | 读 daily 设置 | 低：同款回退 |
 | Calendar（拟移除） | daily 圆点/weekly 行读其设置 | 无（随移除消失） |
-| Natural Language Dates（在用） | 同款 shouldUse 链，daily 命令读其设置 | 低：回退核心配置，随核心 format 修正而一致 |
-| Hearth（在用） | 有 periodic 卡类型可指定数据源 periodic-notes/journals，但**看板里 0 张 periodic 卡**；「创建今天的笔记」走核心日记命令 | 无实际影响 |
+| Hearth（在用） | periodic 卡类型可指定 periodic-notes/journals 数据源，但**看板里 0 张**；「创建今天的笔记」走核心日记命令 | 无实际影响 |
 | Notebook Navigator（在用） | 不读取该插件，只走核心日记/自带配置 | 无 |
 | obsidian-daily-stats | 目录仅剩 data.json（无 main.js，未启用） | 无 |
+
+**推论**：Hearth 与 Notebook Navigator 这两个「日记创建入口」都不在它的消费端名单里——它串不起全部入口；真正的公共汇点是核心日记设置。留它 = 维持双配置分裂，删它 + 修核心 format = 全部 9 方收敛到单一落点。
 
 ## 注意事项
 
