@@ -38,8 +38,12 @@
 
 ### 日历（内置，非独立插件）
 - 月视图（默认 6 周）+ 季/年视图，周末与今日高亮、周数/季度显示
-- 集成模式 `calendarIntegrationMode: daily-notes`（核心日记）或 Periodic Notes；点击日期建日记（可要求确认）
-- 自定义文件名 pattern（本机 `YYYY/YYYYMMDD`）、周/月/季/年 pattern 与模板均可独立配置
+- 点击日期建日记（可要求确认）
+- **日记来源只有两种模式**（`calendarIntegrationMode`，下拉仅两项，源码实测）：
+  - `daily-notes`：day 走**核心日记插件**设置（文件夹/格式/模板），未启用核心日记则弹警告；**不读取 Periodic Notes 社区插件**（bundle 全文无 `periodic-notes` 插件 id 引用）
+  - `notebook-navigator`：全部周期走插件自己的配置
+- **周/月/季/年笔记（open-weekly/monthly/quarterly/yearly-note 命令）在两种模式下都可用，但 pattern 必须自配**——源码 `Zp()` 中这四类 `fallbackPattern: ""`，未配置点命令直接弹解析警告；day 类有核心日记回退。周期笔记根目录用 Profile 的 `periodicNotesFolder`
+- 自定义文件名 pattern（本机已配 `YYYY/YYYYMMDD`，该串在源码里只是设置框 placeholder，非默认值）、周/月/季/年 pattern 与模板独立配置
 - 模板引擎 `templateEngine: automatic`：自动检测 **Templater / QuickAdd**（bundle 内引用 `templater-obsidian` id）
 
 ### 搜索
@@ -78,7 +82,7 @@
 ## 注意事项（本机环境）
 
 1. **GitHub 本机不可达（实测 curl 000）** → 中文语言包下载必失败 → **界面实际运行在英语**，且每次启动重试下载；检查更新与版本横幅同样失败（静默）
-2. 内置日历与 Calendar 社区插件功能重叠，二者并存时注意入口区分；日记落点跟随核心日记/Periodic Notes 配置（本 vault `2-Areas/Journal/YYYYMMDD_dddd`，但插件另配了 `YYYY/YYYYMMDD` pattern，实际以插件设置为准）
+2. 内置日历与 Calendar 社区插件功能重叠（月/周数/高亮/点击创建），可整体替代 Calendar；**但与 Periodic Notes 社区插件无任何集成**——不读取其设置，改用 Navigator 自己的 pattern/模板（见上「日历」节），Periodic Notes 现有配置需手动迁移
 3. `useFrontmatterMetadata: false`（本机默认）——文件图标/颜色用 data.json 字典而非 frontmatter；开启后改读 `icon`/`color`/`background` 属性
 4. 手动排序会**批量写回 frontmatter 数字索引**（弹窗明示条数），对只读约束文件慎用
 5. 替代原生文件浏览器属视图层接管；与其他文件管理类增强插件（如各 Canvas/文件增强）一般无冲突，但与同类 explorer 替代品互斥
