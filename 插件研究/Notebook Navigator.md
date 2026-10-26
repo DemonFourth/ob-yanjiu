@@ -42,8 +42,9 @@
 - **日记来源只有两种模式**（`calendarIntegrationMode`，下拉仅两项，源码实测）：
   - `daily-notes`：day 走**核心日记插件**设置（文件夹/格式/模板），未启用核心日记则弹警告；**不读取 Periodic Notes 社区插件**（bundle 全文无 `periodic-notes` 插件 id 引用）
   - `notebook-navigator`：全部周期走插件自己的配置
+- **接管边界**：notebook-navigator 模式只接管 Navigator 自身（日历点击 + open-*-note 命令）；**Journal Partner / Natural Language Dates 的日记文件解析链终点是核心日记，Hearth 按钮硬编码核心日记命令——均不读 Navigator 的这套配置**。开启该模式不能替代「核心日记 format 修正」，删除 Periodic Notes 后 Journal Partner 仍回退核心配置
 - **周/月/季/年笔记（open-weekly/monthly/quarterly/yearly-note 命令）在两种模式下都可用，但 pattern 必须自配**——源码 `Zp()` 中这四类 `fallbackPattern: ""`，未配置点命令直接弹解析警告；day 类有核心日记回退。周期笔记根目录用 Profile 的 `periodicNotesFolder`
-- 自定义文件名 pattern（本机已配 `YYYY/YYYYMMDD`，该串在源码里只是设置框 placeholder，非默认值）、周/月/季/年 pattern 与模板独立配置
+- 自定义文件名 pattern（本机已配 `YYYY/YYYYMMDD`，该串在源码里只是设置框 placeholder，非默认值——**且与实际日记 `YYYY/MM/YYYYMMDD_dddd` 不符，若切 notebook-navigator 模式必须先改，否则再添新落点**）、周/月/季/年 pattern 与模板独立配置；周令牌禁混 `GGGG/WW`（Monday 系）与 `gggg/ww`（locale 系）
 - 模板引擎 `templateEngine: automatic`：自动检测 **Templater / QuickAdd**（bundle 内引用 `templater-obsidian` id）
 
 ### 搜索
