@@ -67,5 +67,5 @@ quarterly: { enabled: false }
 ## 注意事项
 
 1. 0.0.17 为老版本，quarterly/yearly 支持与新版可能有差异（新版行为未能联网核实，标注为不确定）
-2. `hasMigratedWeeklyNoteSettings: false`——周设置尚未从 Calendar 迁移完成（本地数据状态，无实际影响迹象）
+2. `hasMigratedDailyNoteSettings: true`——源码证实迁移是**一次性拷贝按钮**（"Migrated ✓"），拷贝后两份配置独立演化，无回写/同步/不一致提醒机制；「正常不分裂」仅在全部插件都走其生态 helper 时成立，任何直读核心日记的入口（Hearth/Navigator/核心命令本身）都会暴露两份副本的差值
 3. 若统一日记入口：建议要么把核心日记 format 改成 `YYYY/MM/YYYYMMDD_dddd`（让 Navigator daily-notes 模式/Hearth/Quick Memo 全部落点一致），要么全面切 Navigator notebook-navigator 模式自配全部周期 pattern——**两者择一，避免双落点**
