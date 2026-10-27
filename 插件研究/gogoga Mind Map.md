@@ -158,7 +158,7 @@
 - 在脑图里做任何改动会**整篇重写 Markdown**（`serializeMarkdown`）：列表缩进、列表符号、标题/列表层级互换都可能被规范化，与 Linter、`yaml-timestamp`、手工排版并存时需注意 diff 噪声
 - 超过 H6 的层级会被降级成列表项（`normalizeKinds`，`main.js:2883`），深结构笔记转脑图后层级语义可能与设计不一致
 - `%%…%%` 标记是**该插件私有约定**：其他 Markdown 工具只把它当注释丢掉；`box`/`summary`/`callout` 等属性无法被 Dataview/Bases 读取
-- 视图类型 id 是通用的 `"mindmap"`（`main.js:8997`），与 Markmind 等同类插件共享命名空间，跨插件的状态恢复有踩脚风险（未实测）
+- 视图类型 id 用的是通用词 `"mindmap"`（`main.js:8997`）。本机另两款不撞：Markmind 是 `mindmapview`、Simple mind map 是 `smm-file-preview-view`（均已核）；但 `mindmap` 这个 id 过于普通，未来若装别的脑图插件需先查其 `registerView` 类型名（工作区里 editing-toolbar / mermaid-tools / excalidraw-extras 的 `"mindmap"` 命中是命令名与图标名，非视图类型）
 - README 承诺「无运行时依赖」，源码确为纯自研布局/ZIP/SVG（`main.js` 仅 `require("obsidian")` 系列），体积主要来自画布与解析逻辑
 
 ## 与已研究思维导图方案的定位差异
@@ -167,7 +167,7 @@
 | --- | --- | --- | --- | --- |
 | **gogoga Mind Map** | **普通 `.md`**（标题+列表） | 是，Markdown 为唯一源 | 可导入 `.xmind` 并转 Markdown | 内置 |
 | [Simple mind map](./Simple%20mind%20map.md) | `.smm.md`（内含 base64 压缩 JSON + 明文 textdata） | 否（仅单向导出 md） | 导入 xmind/mm/opml/xlsx，导出 14 种格式 | 内置 |
-| [Markmind](./Markmind.md) | `.md` + `mindmap-plugin: basic`（可读）/ `rich`（JSON） | basic 模式下可切换 | 导入未见，导出 xmind zen/pdf/html | 内置 |
+| [Markmind](./Markmind.md) | `.md` + `mindmap-plugin: basic`（可读）/ `rich`（JSON） | 否（`Toggle` 命令只切视图、不改文件） | 导入未见，导出 xmind zen/pdf/html | 内置 |
 | [Canvas MindMap](./Canvas%20MindMap.md) | `.canvas` | 否（画布即源） | 无 | 界面跟随 |
 | [Advanced Canvas](./Advanced%20Canvas.md) / [Canvas Enhance](./Canvas%20Enhance.md) | `.canvas` | 否 | 无 | 需语言包 |
 | [Enhanced Canvas](./Enhanced%20Canvas.md) | `.canvas` + frontmatter 属性 | 半（节点↔笔记双向链接） | 无 | 未内置 |

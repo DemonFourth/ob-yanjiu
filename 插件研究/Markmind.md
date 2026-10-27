@@ -126,12 +126,49 @@
 - `parseMindMap`、`viewerTheme`、`annotateTop/Bottom` 属**写了没用的设置项**，调它们不会有可见变化
 - 无 ribbon 图标，入口靠命令面板 + 文件菜单 + `obsidian://jump-to-pdf` 协议
 
+## 已知使用问题：「md 直接变导图」与「高度有上限、要手动调」
+
+（2026-10-27 用户实测反馈 + 本机源码复核）
+
+### 1. 「直接把 Markdown 文档转成导图」是视图层行为，不改文件
+
+命令 `Toggle to markdown or mindmap` 的实现只往 `mindmapFileModes` 里记一条**按标签页/文件**的显示模式，然后换 leaf 的视图类型：
+
+```js
+s!=null?(this.mindmapFileModes[s.leaf.id||s.file.path]="markdown", this.setMarkdownView(s.leaf))
+      :o!=null&&(this.mindmapFileModes[o.leaf.id||o.file.path]=et, this.setMindMapView(o.leaf))
+```
+
+- 因此**任何一篇普通 md 都能就地当脑图看**（走 `getMdText → mdToData` 把标题/列表拍成节点树），**不写 frontmatter、不改文件内容**，这与 [gogoga Mind Map](./gogoga%20Mind%20Map.md) 必须写 `mindmap: true` 且改动会整篇重写回文件不同
+- 代价：这个状态是**易失的**（记在插件内存的 `mindmapFileModes`，按 `leaf.id||file.path` 键），重启 Obsidian / 关掉标签页后回到默认，需重新切
+
+### 2. 「上限高度」有两处不同来源，解法不同
+
+| 场景 | 根因（源码） | 可否配置 | 出口 |
+| --- | --- | --- | --- |
+| **整页脑图视图** | `setAppSetting()` 把 `appEl` 写成**正方形固定画布**：`appEl.style.width=height=\`${canvasSize}px\``；markdown 模式下 `canvasSize<16e4` 会被强行抬到 **160000**；节点从画布中心 `(canvasSize/2-60, /2-200)` 铺开 | 可改 `canvasSize`（本机 12000），但它只是画布边长，**不会让图自动铺满视口** | 命令 **「自适应屏幕」**（见下）+ 手动缩放/滚动 |
+| **嵌入 / 代码块形态**（`![[脑图笔记]]`、` ```mindmap `） | `toDiv(e)` 在 `e` 为真时**硬编码内联样式** `containerEL.style.maxHeight="500px"`、`maxWidth="100%"`（`appEl` = 内容包围盒 +100px） | **没有任何设置项**（已核 defaults 与设置面板，无对应项）→ 只能 CSS 覆写内联样式 | 见下方 snippet |
+
+- 导出走的 `toDiv()`（不带参）不套这层限制：它按可见节点包围盒算 `width+200 / height+200` 后写 `contentEL` 尺寸（`exportToPng`/`exportToPdf` 用）
+- 容器基线样式：`.mm-mindmap-container{width:100%;height:100%;overflow:auto}`（`styles.css:1268`）→ 因 500px 是**内联**样式，覆写必须带 `!important`：
+
+```css
+/* Markmind 嵌入/代码块脑图：解除 500px 高度上限（toDiv(!0) 内联写死） */
+.mm-mindmap-container { max-height: 1400px !important; }
+```
+
+### 3. 「自适应屏幕」只缩小，不放大
+
+`autoadaptScreen()` 收集全部可见节点（含自由节点、概要、关联线）的包围盒，`d = min(容器宽/(w+60), 容器高/(h+60))`，**`if(100*d>100) return`** —— 即算出要放大到 100% 以上时**直接不执行**，只有超出视口才缩小；随后居中滚动并 `scale(mindScale)`。所以「图偏小、想撑满屏幕」这个方向它帮不上，仍需手动缩放。
+
+- 另有**同名的空实现** `autoadaptScreen(){}`（`main.js` 偏移 1630280，位于处理 `_mode="table"` / `mmLayout` 的那个类）与带 `tableDom` 分支的完整实现（偏移 3199545）并存；命令 `Auto adapt screen` 调的是 `getActiveViewOfType(Be).mindmap.autoadaptScreen()`，**表格/大纲模式下是否命中空实现未实测**
+
 ## 三款脑图插件横评（本机同装）
 
 | 维度 | gogoga Mind Map | Simple mind map | Markmind |
 | --- | --- | --- | --- |
 | 事实源 | **可读 Markdown**（标题+列表） | `.smm.md` 内 **base64 压缩 JSON** | `mindmap-plugin: basic` 可读 / `rich` 为 JSON |
-| 双向同步 | 是（整篇重写） | 否（单向导出 md） | basic 模式可 `Toggle to markdown or mindmap` |
+| 双向同步 | 是（整篇重写） | 否（单向导出 md） | **不是双向同步**：`Toggle to markdown or mindmap` 只切视图、不改文件（见上节） |
 | 代码块 | `mindmap`（可关）+ `gogoga-mindmap` | `smm` | `mindmap` + `markmind`（本机未开） |
 | 布局数 | 4 | **15** | 14（UI 暴露 4） |
 | 主题 | 7 + 自定义 | ~30 + 自定义组 | 内置 + `Reset to default theme` |
