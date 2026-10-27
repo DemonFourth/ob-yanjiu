@@ -31,6 +31,8 @@
 | table | `… + display-mode: table` | 表格视图 | — |
 
 - 判别函数：`isMindmap(e){…t=="rich"||t=="basic"||t=="markdown"}`，常量 `G1="mindmap-plugin"`
+- **回写语义（2026-10-27 复核补正）**：保存函数体为 `var t=this.frontmatter, s=this.mindmap.getMarkdown(); if(this.mindmap._mode=="basic"||_mode=="table"||_mode=="markdown"){this.data=t+s} else {…rich 走 JSON…}` —— 即 **basic / table / markdown 三种模式下，脑图里的编辑会真回写成 Markdown 正文**（`this.data` 是 TextFileView 的内容，由 Obsidian 落盘），只有 **rich 模式**写 ` ```json `。上一轮「Markmind 不是双向同步」的说法只适用于那个 `Toggle` 显示模式命令，**不适用于 basic 模式的编辑**，此处更正
+  - 回写的层级由 `headLevel`（本机 2）与 `exportMdModel:"default"`（内部 setting 默认值）控制；大纲侧 `this.list.getMarkdown()` 同理
 - 解析管线：`getMdText(this.data)` → `mdToData(r)`；rich 分支 `JSON.parse(E)`
 - 新建走 `fileManager.createNewMarkdownFile` + `vault.modify`（bundle 里 `vault.create` 0 次），保存用 `vault.adapter.write`
 - **`display-mode` 说明「大纲」不是独立存储**：同一 md 换渲染器，`forceMindMapMode` 可强回脑图
@@ -168,7 +170,7 @@ s!=null?(this.mindmapFileModes[s.leaf.id||s.file.path]="markdown", this.setMarkd
 | 维度 | gogoga Mind Map | Simple mind map | Markmind |
 | --- | --- | --- | --- |
 | 事实源 | **可读 Markdown**（标题+列表） | `.smm.md` 内 **base64 压缩 JSON** | `mindmap-plugin: basic` 可读 / `rich` 为 JSON |
-| 双向同步 | 是（整篇重写） | 否（单向导出 md） | **不是双向同步**：`Toggle to markdown or mindmap` 只切视图、不改文件（见上节） |
+| 双向同步 | 是（整篇重写） | 否（单向导出 md） | **是**（basic/table/markdown 模式 `this.data=frontmatter+getMarkdown()` 回写 md；rich 写 JSON）；`Toggle` 命令本身只是切显示模式 |
 | 代码块 | `mindmap`（可关）+ `gogoga-mindmap` | `smm` | `mindmap` + `markmind`（本机未开） |
 | 布局数 | 4 | **15** | 14（UI 暴露 4） |
 | 主题 | 7 + 自定义 | ~30 + 自定义组 | 内置 + `Reset to default theme` |
