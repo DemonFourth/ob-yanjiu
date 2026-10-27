@@ -16,7 +16,7 @@ Obsidian-chajian/
 ├── 插件研究/          # 插件功能研究记录
 ├── 仓库研究/          # 上游仓库深度分析
 ├── 使用经验/          # Obsidian 使用经验记录（首次使用时创建）
-└── 问题讨论/          # Obsidian 相关问题讨论（首次使用时创建）
+└── 问题讨论/          # Obsidian 相关问题讨论（已创建：思维导图插件选型）
 ```
 
 ## 研究规范
@@ -100,7 +100,7 @@ Obsidian-chajian/
 
 ## 问题讨论
 
-（暂无记录）
+- [思维导图插件选型](./问题讨论/思维导图插件选型.md) — 本机三款（gogoga / Simple mind map / Markmind）五维对比与结论：**主用 gogoga**（唯一把 Markdown 当唯一事实源、MIT、无远程 API），护栏=关 `rememberView` 与 `claimMindmapBlock`；**Simple mind map 只作正式大图交付**（15 布局/导出 14 格式，但 `.smm.md` 是 base64 封闭格式）；**Markmind 建议降级/卸载**（招牌 PDF 标注 0 使用且依赖 PDF++、嵌入高度硬编码 500px、自适应只缩不放、无公式、30 天试用+无 LICENSE）；含 vault 实况=三款产物共 9 个文件**全在 `.trash/`**（选型未定，非用量对比）与 3 天验证清单
 
 ## 路径约束
 
