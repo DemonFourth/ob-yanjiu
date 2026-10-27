@@ -43,6 +43,7 @@
 
 - 影响面：其他插件/入口（Hearth 卡片、Notebook Navigator、QuickAdd、Kanban 等）用 `setViewState({type:"markdown"})` 打开这类笔记时，拿到的会是脑图视图
 - 逃生口：`markdownOverride` 集合 —— 用户主动「以 Markdown 打开」的那次不会被弹回（`openAsMarkdown`，`main.js:10165` 起）；不给笔记写 frontmatter（关 `rememberView`）则完全不触发
+- **同类补丁第二家**：Markmind 的 `registerMonkeyAround()` 也改写 `WorkspaceLeaf.prototype.setViewState`（外加 `detach`），用 `mindmapFileModes` 做同样的重定向。两者同装时补丁互相包裹、卸载时各自还原原函数，**叠加行为本机未实测**（详见 [Markmind](./Markmind.md)）
 
 ### 4. 三种承载形态
 
@@ -147,7 +148,8 @@
 - **Notebook Navigator**（已研究，见 [Notebook Navigator](./Notebook%20Navigator.md)）：专设 `src/nn-menus.ts`（`main.js:1012`）读取 `plugins['notebook-navigator'].api.menus`，把「新建脑图」塞进 NN 自己的创建菜单并做分组归位。**装了 NN 时右键入口更顺，没装则这段自动失效**（返回 null）。
 - **核心属性图标**：写的是 Obsidian 原生 `icon` 属性（`PropertyIconDecorator`，`main.js:9986`），与 Notebook Navigator / 原生文件列表图标体系兼容。
 - **Canvas**：`![[脑图笔记]]` 嵌入 Canvas 节点时按卡片尺寸铺满（`main.js:9782`），可把脑图当作 Canvas 的一种卡片。
-- **Markmind（本机已装 `obsidian-markmind` 3.7.4）**：两者**都注册 ` ```mindmap ` 代码块处理器**（本机 grep 命中 `gogoga-mindmap/main.js` 与 `obsidian-markmind/main.js`）。同名语言块由 Obsidian 内部按语言名存放，实际生效者取决于插件加载顺序 —— **本机未实测谁覆盖谁**；若要用各自的块，关掉 gogoga 的 `claimMindmapBlock`，改写成 ` ```gogoga-mindmap `。
+- **Markmind（本机已装 `obsidian-markmind` 3.7.4）**：它同样注册 ` ```mindmap ` 处理器，**但整段被 `settings.openCodeBlock` 门控**（`this.settings.openCodeBlock&&(registerMarkdownCodeBlockProcessor("mindmap",…),…)`），而本 vault 的 `data.json` 里**没有 `openCodeBlock` 键 → 当前未注册，本机实际不冲突**（取证见 [Markmind](./Markmind.md)）。若日后在 Markmind 设置里勾上「Support code block」，两者会争抢同一个语言名，此时生效者取决于插件加载顺序（**未实测**）；关本插件的 `claimMindmapBlock` 并改用 ` ```gogoga-mindmap ` 即可彻底避开。
+- **Simple mind map（本机已装 `simple-mind-map` 0.2.10）**：只注册 ` ```smm `，与本插件无交集（见 [Simple mind map](./Simple%20mind%20map.md)）。
 - **全局 `setViewState` 补丁**（见上）是本插件对其他插件影响面最大的一处，凡是「以 markdown 视图打开脑图笔记」的入口都可能被重定向。
 
 ## 注意事项
@@ -164,6 +166,8 @@
 | 方案 | 数据载体 | 双向同步 | XMind 生态 | 中文 |
 | --- | --- | --- | --- | --- |
 | **gogoga Mind Map** | **普通 `.md`**（标题+列表） | 是，Markdown 为唯一源 | 可导入 `.xmind` 并转 Markdown | 内置 |
+| [Simple mind map](./Simple%20mind%20map.md) | `.smm.md`（内含 base64 压缩 JSON + 明文 textdata） | 否（仅单向导出 md） | 导入 xmind/mm/opml/xlsx，导出 14 种格式 | 内置 |
+| [Markmind](./Markmind.md) | `.md` + `mindmap-plugin: basic`（可读）/ `rich`（JSON） | basic 模式下可切换 | 导入未见，导出 xmind zen/pdf/html | 内置 |
 | [Canvas MindMap](./Canvas%20MindMap.md) | `.canvas` | 否（画布即源） | 无 | 界面跟随 |
 | [Advanced Canvas](./Advanced%20Canvas.md) / [Canvas Enhance](./Canvas%20Enhance.md) | `.canvas` | 否 | 无 | 需语言包 |
 | [Enhanced Canvas](./Enhanced%20Canvas.md) | `.canvas` + frontmatter 属性 | 半（节点↔笔记双向链接） | 无 | 未内置 |
