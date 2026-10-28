@@ -102,6 +102,7 @@ Obsidian-chajian/
 
 - [思维导图插件选型](./问题讨论/思维导图插件选型.md) — 本机三款（gogoga / Simple mind map / Markmind）五维对比与结论：**主用 gogoga**（唯一把 Markdown 当唯一事实源、MIT、无远程 API），护栏=关 `rememberView` 与 `claimMindmapBlock`；**Simple mind map 只作正式大图交付**（15 布局/导出 14 格式，但 `.smm.md` 是 base64 封闭格式）；**Markmind 建议降级/卸载**（招牌 PDF 标注 0 使用且依赖 PDF++、嵌入高度硬编码 500px、自适应只缩不放、无公式、30 天试用+无 LICENSE）；含 vault 实况=三款产物共 9 个文件**全在 `.trash/`**（选型未定，非用量对比）与 3 天验证清单
 - [CODE + PARA 重构](./问题讨论/CODE%2BPARA%20重构.md) — 笔记记录方法诊断与新方案：**结论是不换方法**（`1-Projects` 80/80 篇活跃是最强证据），**病根是 CODE 的 D（Distill 提炼）缺失**（插件笔记 299/301 无 `description`）→ 导致 O（Organize）无法执行 → 88% 堆在 Archives → 需要时搜不到；方案=补全 CODE 并把 D 拆到 2 分钟/篇（只写「是什么 / 什么时候想用它」两行）、一次一篇；**改判：用户「一个主题一个文件夹」的习惯即原版 Resources 正解（`1-Projects/Obsidian/插件` 17 篇中 13 篇有 description=77%），保留不改，只需统一文件夹命名为主题名（类型交给 tag）**；含 PARA 原版定义（Forte 一手来源：PARA 是行动性光谱非流水线、Resources 按主题 vs Projects/Areas 按责任、P↔A 归属链）、1423 篇全库实测分布（标签规范但链接缺失：85/138 零链接；Archives 内部冷热已混：149 篇旧笔记 2026 年仍被回查）、两份手册冲突取证（000 封板令 vs 001 精简版、00-Home 三面板因 `status` 全库仅 5 篇而全空）与 7 条「不做」清单
+- [记录触发模型](./问题讨论/记录触发模型.md) — 「按遇到次数决定记不记」的模型：压缩为兴趣/检索失败/验收三触发；对照 Forte 渐进式总结 L4、工程界三次法则、JIT KM、图书馆 DDA/PDA、检索练习；结论=这是**需求驱动记录**，缺的不是方法而是 D 的「验收锚点」（每篇两行：是什么/什么时候用），并含 6 条失效边界
 
 ## 路径约束
 
