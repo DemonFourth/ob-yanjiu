@@ -217,6 +217,41 @@ Excalidraw 是 Obsidian 中强大的手绘风格图表插件，支持通过脚�
 - 脚本设置：在 Excalidraw 插件设置底部
 - 配置存储：使用 ea 脚本配置接口
 
+## 脚本仓库（Community scripts）与联网依赖
+
+**入口**：插件设置中的「社区脚本 / Community scripts」（bundle 内文案 `SCRIPT_STORE_TITLE`，实现类 `ScriptInstallPrompt`，加载方法 `loadStore()`）。
+
+**数据来源（本机 2.29.0 从 `main.js` 取证）**
+
+| 用途 | 地址 | 可配置性 |
+|------|------|----------|
+| 脚本商店目录 | `https://raw.githubusercontent.com/zsviczian/obsidian-excalidraw-plugin/master/ea-scripts/script-store.json` | 硬编码常量 `CATALOG_URL`，**无设置项可改** |
+| 脚本正文 / 图标 | 同目录下 `raw.githubusercontent.com` | 同上（`getScriptInstallUrl` / `getScriptIconUrl`） |
+| 插件更新检查 | `https://api.github.com/repos/zsviczian/obsidian-excalidraw-plugin/releases` | 硬编码 |
+| 字体包 | `github.com/zsviczian/.../raw/refs/heads/master/assets/excalidraw-fonts.zip` | 硬编码，会 302 到 raw |
+
+**失败表现**：`loadStore()` 捕获异常后 `errorlog({where:"ScriptInstallPrompt.loadStore"})` → 弹 Notice → **直接关闭窗口**，不提供重试入口；控制台仅留 `Request failed, status 502`。
+
+**2026-10-28 本机 502 排查结论**
+
+- 不是 GitHub 宕机，也不是插件损坏。本机 `hosts`（`C:\Windows\System32\drivers\etc\hosts` 第 155–185 行等）把 `github.com`、`api.github.com`、`raw.githubusercontent.com`、`objects.githubusercontent.com` 等全部指向 `127.0.0.1`；80/443 由 `Steam++.Accelerator.exe`（Watt Toolkit 加速器）本地 TLS 反代接管。
+- 该反代对 GitHub 的**部分**域名正常、对 raw 系不通，实测：
+
+| 目标 | 结果 |
+|------|------|
+| `api.github.com/.../releases` | 200（0.8s） |
+| `github.com/.../raw/refs/heads/master/...` | 302（0.9s），Location 指向 `raw.githubusercontent.com` |
+| `raw.githubusercontent.com/.../script-store.json` | **60s 后 502** |
+| `objects.githubusercontent.com` | 挂起超时 |
+
+- 推论：脚本商店必然失败；同一原因下**字体下载**也会失败，而**插件更新检查**（走 api.github.com）正常。
+
+**修复方向（按优先级）**
+
+1. 在 Watt Toolkit / Steam++ 里关闭再重开「网络加速」（或重启应用），让它重新下发 hosts 与节点；若 raw 仍 502，说明当前节点/模式不支持该域名，需换节点或换加速方式。
+2. 改用系统代理：退出 Steam++ 加速 → 注释掉 hosts 里这批 `127.0.0.1` 行 → 启动代理客户端并开启系统代理。注意 Steam++ 开启加速时会回写 hosts，两者不要同时开；本机另存有 `127.0.0.1:10808` 的代理配置但当前未启用、无监听。
+3. 离线兜底：脚本本身是纯 `.md` 文件，手动放入 `Excalidraw/Scripts/Downloaded/` 即可生效；已安装的脚本全部在本机，不联网照常运行。
+
 ## 注意事项
 
 1. 部分脚本需要联网（如 Auto Layout）
