@@ -98,6 +98,7 @@ Obsidian-chajian/
 ## 使用经验
 
 - [002-如何记笔记 修订稿](./使用经验/002-如何记笔记%20修订稿.md) — **四入口版**：4 入口（问题 R / 发现 C / 经验 D / 兴趣 O）+ 1 生命周期（C→O→D→E→R）+ 1 验收器；C 是生命周期第一步、R 是问题入口与召回；保留 PARA/两行/案例/E/不做清单；**已回写 vault：`D:\OneDrive\Obsidian\法\002-如何记笔记-2026-10-28.md`（四入口版；旧 002 已移除；备份 `.qoder/002-original-backup.md`、`.qoder/002-r-first-backup.md`）**
+- [文件创建与修改时间展示](./使用经验/文件创建与修改时间展示.md) — 内置时间是 `TFile.stat` 的 `ctime`/`mtime`（文件系统实时值、不写盘），不是 YAML；展示入口=文件树悬停提示（桌面，核心 `onFilePointerover`）、手机长按菜单（1.8.0+）、Bases 的 `file.ctime`/`file.mtime` 列、Dataview 查询/内联、Notebook Navigator 行内日期（本机 `showFileDate:true`、来源 mtime）；「所有属性/文件属性」侧栏只读 frontmatter，看不到内置时间；跨设备 ctime 会因复制/OneDrive 落地重置
 
 ## 问题讨论
 
