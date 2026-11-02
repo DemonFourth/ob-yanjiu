@@ -197,6 +197,13 @@ views:
 - **真正参与查询的 tag 只有 4 处**：`Journal.base:3` 的 `tags.contains("journal")`、`Evergreen.base:3` 的 `tags.contains("0🌲")`（两条扁平状态轴，都没有对应节点页）；`Daily.base:22-23/47-48/63-64` 的 `!file.tags.contains("daily"/"monthly")` 与 `Places.base:77` 的 `!tags.containsAny("cities","countries")`（排除法）；`Related.base:8` 的 `TagsOverlap`（相关性辅助公式）。
 - 结论：**分类轴全部走链接**（20+ 张 base 无一例外写 `categories.contains(link("X"))`），tag 只承担 **状态标记、排除条件、相关性辅助** 三类用途。准确说法是「分类零 tag」，不是「零 tag」。
 
+### 5.2 属性名是约定不是 schema（缺失属性的行为）
+
+- `types.json` **不强制任何属性存在**：它只做两件事——① 当某属性出现时声明它的类型（`genre: multitext`），② 让 UI「文件属性」面板认识它。它不规定「每篇笔记必须有 `genre`」。
+- 所以「某个文件没有 `genre`」是完全合法的状态。在 `list(genre).contains(this)` 中，缺失属性求值为空，`contains` 不命中，**该行不进结果**——不是报错、不是坏文件，只是「这篇笔记与宿主没有这条关系」。
+- 推论：**一篇文件「有没有用」取决于它声明了几条边，而不是它符不符合某张表结构**。无 `genre` 的笔记进不了 Genre 视图，但若它带 `categories: ["[[Movies]]"]` 就进 Movies 视图；同篇笔记可同时出现在多个视图。
+- **真正的坑是属性名必须逐字一致**：查询写 `genre`、笔记写 `genres`，视图会静默空掉——无校验、无报错，全靠约定。`types.json` 只定类型、不查存在性，帮不上这个忙。验证方法：给一篇无 `genre` 的笔记临时加 `genre: ["[[Sci-fi]]"]`，Genre 表立刻出现该行。
+
 ## 六、对法库可迁移什么（仅方案，未改动用户 vault）
 
 > 本节是**应用建议**，不是仓库自身的逻辑；要理解这套库为什么这么转，看第八节「内在逻辑」。迁移与否取决于个人取舍，与本文结论无关。
