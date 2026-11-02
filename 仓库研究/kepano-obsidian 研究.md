@@ -1,0 +1,210 @@
+﻿# kepano-obsidian 研究
+
+- **仓库**：https://github.com/kepano/kepano-obsidian （作者 Steph Ango / kepano，Obsidian CEO）
+- **取证方式**：本机 `git clone --depth 1` 到临时目录后逐文件实读（`C:\Users\28050050\AppData\Local\Temp\kepano-vault`），非二手摘要
+- **研究日期**：2026-11-02
+- **仓库元数据**（GitHub 仓库页实测）：4.7k stars、375 forks、默认分支 `main`、**MIT**、topics `markdown`/`obsidian`；最后一次提交 `2026-01-08 16:01 -0800 "Update attachments"`（仍在维护）
+
+## 一、它是什么
+
+README 全文只有两句定位 + 三步上手（逐字）：
+
+> My personal [Obsidian](https://obsidian.md/) vault template. A bottom-up approach to note-taking and organizing things I am interested in. It is in no way dogmatic, just one example of how you can use Obsidian. Take the parts you like and tailor them to your needs.
+> See the article [How I use Obsidian](https://stephango.com/vault) on my site for a detailed explanation of this vault structure.
+
+上手：下载 zip → 解压 → 在 Obsidian 里把该文件夹作为**新 vault** 打开。即「一个可直接打开的样例库」，不是插件、不是脚手架。
+
+## 二、规模与结构（实测计数）
+
+```
+kepano-obsidian/
+├── .obsidian/          6 个 json（无 plugins/、无社区插件、无主题）
+├── Attachments/        1 个文件
+├── Categories/        21 个 .md   ← 分类索引页
+├── Clippings/          3 个 .md   ← 网页剪藏
+├── Daily/              2 个 .md   ← 日记
+├── Notes/              5 个 .md   ← 长期笔记/项目
+├── References/        19 个 .md   ← 人物/作品/地点等对象
+├── Templates/         52 个 *Template.md + Bases/30 个 .base
+├── Readme.md  LICENSE  .gitignore
+```
+
+- 全库 **103 个 `.md` + 30 个 `.base`**，是一份**演示库**（内容极少，结构极完整）。
+- `.obsidian/core-plugins.json` 只开核心插件：`bases: true`、`templates: true`、`daily-notes: true`、`zk-prefixer: true`、`workspaces`、`bookmarks`、`tag-pane`、`page-preview`、`backlink`；**关闭** `outgoing-link`、`word-count`、`slash-command`、`properties`、`footnotes`、`publish`、`sync`、`webviewer`。
+- 其余配置逐项照抄即可用：
+  - `app.json`：只有 `attachmentFolderPath: "Attachments"` + `alwaysUpdateLinks: true`
+  - `daily-notes.json`：`folder: Daily`，`template: Templates/Daily Note Template`
+  - `templates.json`：`folder: Templates`
+  - `zk-prefixer.json`：`format: "YYYY-MM-DD HHmm"`、`template: Templates/Journal Template`（→ 流水记录按「日期+时刻」命名，这是他的 Journal 入口）
+  - **`types.json`（关键）**：44 个 frontmatter 属性的类型登记表，其中 `created/last/date/published/birthday/acquired/start/end/purchased: date`、`rating/year/pages/shares/price/sqft...: number`、`categories/genre/author/director/topics/tags...: multitext`。**这就是「Bases 把 frontmatter 值当日期还是字符串」的决定处**——回答了 [Bases 嵌入模板与日期标签筛选](../问题讨论/Bases%20嵌入模板与日期标签筛选.md) 里我标的「YAML 日期值类型未核验」：类型由这份登记表钉死（UI 侧对应「文件属性」里给属性设类型）。
+
+## 三、三层骨架（本仓库最值得抄的地方）
+
+| 层 | 载体 | 机制 |
+| --- | --- | --- |
+| ① 分类层 | `References/`、`Notes/`、`Clippings/` 每篇的 frontmatter `categories: ["[[Movies]]"]` | **用「指向分类笔记的链接」做分类，而不是用 tag** |
+| ② 模板层 | `Templates/*Template.md`（52 个） | 核心模板插件 `{{date}}` 在插入时把日期**烘焙进 frontmatter**（`created: {{date}}`、`last: {{date}}`、`date: {{date}}`、`acquired: {{date}}`） |
+| ③ 查询层 | `Templates/Bases/*.base`（30 个） | 每个分类一张表，顶层 `filters` 收窄 + 多视图；分类页只做一件事：嵌 base |
+
+`Categories/Movies.md` 的全文（这就是他全部「主题索引页」的样子）：
+
+```markdown
+---
+tags:
+  - categories
+---
+## Favorites
+
+![[Movies.base#Favorites]]
+
+
+## Last seen
+
+![[Movies.base#Last seen]]
+```
+
+- 46 处 `![[X.base]]` 嵌入引用，其中 **25 处带 `#视图名`** —— 官方 `Views.md` 说的「不带 `#` 时用视图列表第一个、带 `#` 指定视图」在实战里被大量使用。
+- **零个 ` ```base ` 代码块**（`grep '^```base'` 全库 0 命中）。作者选了「独立 `.base` 文件 + 嵌入」而非「笔记内 base 代码块」：一处维护、多处复用。这与上一轮我给的方案是两条并行路线，不是对错。
+
+## 四、六种可复用范式（逐条带出处）
+
+### A. 分类索引（基础型，18 个 base 同一套路）
+
+```yaml
+filters:
+  and:
+    - categories.contains(link("Movies"))   # 或裸写 categories / note.categories，两种等价
+    - '!file.name.contains("Template")'     # 排除模板本身（模板也带 categories）
+```
+出处：`Templates/Bases/Movies.base:1-4`、`Books.base:1-4`、`Albums.base:1-4` 等。
+注意 YAML 里以 `!` 开头的表达式**必须整体加引号**（否则被当 YAML 标签），全库写法都是 `'!file.name.contains("Template")'`。
+
+### B. 宿主驱动视图（一个 base 服务 N 篇笔记）——本仓库的核心技巧
+
+同一张 base 里再开一个视图，用 `this` 反向筛选，然后把**这个视图**嵌到别的笔记里：
+
+```yaml
+views:
+  - type: table
+    name: Author
+    filters:
+      and:
+        - list(author).contains(this)     # this = 嵌入该视图的那篇笔记
+```
+
+- 实测 **44 处** `list(x).contains(this)` / `containsAny(this…)` / `hasLink(this)`，覆盖 `Albums/Books/Clippings/Events/Games/Meetings/Movies/Places/Podcast episodes/Products/Shows/Trips/Map/Genre`。
+- 使用效果见 `References/Steph Ango.md` 正文：
+
+```markdown
+## Clippings
+![[Clippings.base#Author]]
+## Meetings
+![[Meetings.base#Person]]
+```
+  `References/Kevin Kelly.md` 更狠：`![[Books.base#Author]]` + `![[Clippings.base#Author]]` + `![[Podcast episodes.base#Guest]]` 三段拼出一个「人物主页」。
+- `Genre.base` 直接把这种宿主驱动写成整个 base 的顶层 filter（`Templates/Bases/Genre.base:3` `list(genre).contains(this)`），于是 `References/Sci-fi.md`、`References/Jazz.md` 这类标签型笔记只要 `![[Genre.base]]` 就自动生成自己的清单——**这正是「建一个 obsidian 笔记、列出所有 obsidian 文档」的通用解**。
+
+### C. 日期索引（回答上一轮那个问题的实战版）
+
+`Daily/2023-09-12.md` 正文就一行 `![[Daily.base]]`，而 `Templates/Bases/Daily.base:1-7` 是：
+
+```yaml
+filters:
+  or:
+    - file.name.contains(this.file.name)
+    - created.toString().contains(this.file.name)
+    - start.toString().contains(this.file.name)
+    - end.toString().contains(this.file.name)
+    - file.links.contains(this.file)
+```
+
+即「**文件名/创建日/起止日含本篇笔记名（日期），或出链指向本篇**」的全部文件。三个收获：
+
+1. **零烘焙**：一份 base 服务所有日记，靠 `this.file.name` 动态取日期，不需要模板把日期写死（比我上轮推荐的「模板烘焙 `{{date}}`」更省维护）。
+2. **`created.toString().contains(...)`** 是规避日期类型比较的通用招法：把日期属性转成字符串再子串匹配，`YYYY-MM-DD HH:mm` 里天然含 `2023-09-12`。
+3. 每个视图再补 `file.name != this.file.name` 把自己排除掉，并用 `'!file.tags.contains("daily")'` + `'!file.tags.contains("monthly")'` 把日记/月记本身踢出结果集（`Daily.base:22-24`）。
+
+另有独立的时间轴入口：`Journal.base:1-6` = `tags.contains("journal")` + 排除 Template，配 zk-prefixer 的「日期+时刻」命名；`Daily.base#Monthly` 视图被单独嵌进月度笔记。
+
+### D. 反向链接 / 相关性
+
+| 需求 | 出处 | 写法 |
+| --- | --- | --- |
+| 谁链向我 | `Backlinks.base:3` | `file.hasLink(this)`（正是官方对 `file.backlinks` 性能建议的落地） |
+| 最近 20 条 | `Backlinks.base:26-28` | 第二个视图 + `limit: 20` |
+| 谁和我「话题相近」 | `Related.base:6` | `list(this.file.links).filter(list(file.links).containsAny(value)).unique()` 求出链交集，再按 `formula.LinksOverlap > 2` 或双向 `hasLink` 收窄 |
+| 附件是否被用过 | `Attachments.base:11,30` | `formula.links: file.backlinks` + 视图筛 `formula.links.isEmpty()`（未用附件清单） |
+| 某地点/场所相关旅行 | `Map.base:45` | `list(loc).containsAny(this.related)` —— ⚠ `this.related` 未见于官方 Functions 文档，**未核验**（同类还有 `Places.base:103` 的 `this.topics`） |
+
+### E. 属性计算（formulas 段做「派生列」）
+
+```yaml
+formulas:
+  Age: (now() - birthday).years.floor()                    # People.base:6
+  Owned: ((now() - acquired).months).round()               # Products.base:6
+  totalUses: monthlyUses * formula.Owned.round()           # Products.base:7
+  perUse: (price / formula.totalUses).toFixed(2)           # Products.base:8
+  Embeds: if(file.embeds[0].containsAny("jpg","gif",...), file.embeds[0])   # Everything.base:2
+  Date: if(created, created, if(start, start))             # 取值兜底/合并两列
+```
+
+- 「单价 / 使用次数」这套就是 README 那篇 [Buy wisely](file:///C:/Users/28050050/AppData/Local/Temp/kepano-vault/Clippings/Buy%20wisely.md) 剪藏的可执行版：`Products.base#Cost per use` 视图 + 剪藏页里 `![[Products.base#Type]]`、`![[Products.base#Cost per use]]` 双向引用。
+- **相对日期确实能用**：`Ratings.base:30` 的视图筛 `last > now() - "60d"` —— duration 字面量写成带引号的 `"60d"`，日期之间可用 `>` 比较。这条**修正**上一轮我标注的「日期对象比较是否被接受=未核验」。
+- 全库 **0 处 `today()`**（`now()` 3 处）。作者没走「今天」这种相对锚点，而是走 `this.file.name` + 日期属性字符串。
+
+### F. 卡片视图与地图视图
+
+```yaml
+views:
+  - type: cards
+    name: Images
+    filters: { and: [ this.file.hasLink(file) ] }   # 本篇嵌入的图片
+    order: []
+    image: file.file          # File 对象直接作图源
+    imageFit: ""              # 另一视图用
+    cardSize: 70
+  - type: map
+    coordinates: note.coordinates     # 经纬度来自 frontmatter（types.json 里是 multitext）
+    defaultZoom: 2
+    markerIcon: formula.Icon          # 图标从「类型笔记」的属性里取
+    markerColor: formula.Color
+```
+`Map.base:1-4` 的 `Icon/Color` 公式是 `list(type)[0].asFile().properties.icon` —— 先用 `asFile()` 把链接属性解析成 File，再点它的 `properties`，对应 [Bases](../插件研究/Bases.md) 记的 1.9.7+ `link.asFile()` 链路（注意 `file.properties` 不自动刷新）。
+视图类型统计（30 个 base 共 75 个视图）：**table 68 / cards 4 / map 3**；无 kanban、无 `groupBy`、无 `summaries`（聚合靠 formulas + 表列，而不是官方 summaries 语法）。
+
+## 五、语法层面的实测收获（可直接补进 Bases 研究）
+
+1. `sort` 项的键**两种写法都有效且混用**：`- property: x` / `- column: x`（`Movies.base` 用 property，`Ratings.base:18`、`Projects.base:29`、`Evergreen.base:17`、`Posts.base` 用 column）。
+2. 顶层还有 `display:`（`Genre.base:11-15`，属性名→显示名的简写表）与更常见的 `properties: {note.x: {displayName: …}}` 并存。
+3. `order: []` 是合法的「不要列」（cards 视图只要图）。
+4. 视图级可用键（实测出现）：`filters` / `order` / `sort` / `limit` / `columnSize` / `groupBy`(未出现) / `image` / `imageFit` / `cardSize` / `type` / `name`，map 专属 `coordinates` / `defaultZoom` / `markerIcon` / `markerColor`。
+5. 属性引用可省 `note.` 前缀（`categories.contains(...)` 与 `note.categories.contains(...)` 同库并存），但 `file.` 前缀不可省。
+6. `list(...)` 显式包装属性后再 `contains(this)`，是处理「多值链接属性」的固定句式。
+7. 表达式里出现 `value` 作为 `filter()` 的隐式元素变量（`Related.base`）。
+
+## 六、对法库可迁移什么（仅方案，未改动用户 vault）
+
+| 可迁移项 | 落到本库的做法 | 依据 |
+| --- | --- | --- |
+| **日期索引页** | 抄 `Daily.base` 的 or 五条（把 base 建成独立文件、日记/日期笔记里 `![[Daily.base]]`），比烘焙方案少维护 | 范式 C |
+| **主题页自动清单** | 抄 `Genre.base`：整张 base 顶层 `list(<分类属性>).contains(this)`，主题笔记（`obsidian.md`）只嵌 `![[X.base]]` | 范式 B |
+| **分类改成链接式** | 现库用 tag 分类；kepano 用 `categories: ["[[Obsidian]]"]` 链接 + 属性类型 `multitext`。这与 [CODE+PARA 重构](CODE%2BPARA%20重构.md) 记的病根（85/138 零链接）正面对上：**他的整套可检索性建立在「链接」上**，tag 只用于 `journal`/`daily`/`0🌲` 这类状态 | 三层骨架 + `types.json` |
+| **属性类型登记** | 若把 `created` 交给 Bases 排序/筛选，需在「文件属性」里把它设成日期类型（会写进 `.obsidian/types.json`），否则类型解释不一致 | 第二节 |
+| **模板烘焙日期** | 他用 `{{date}}` 写进 frontmatter（`created: {{date}}`），本机由 Linter 写 `created`——两套口径别叠用，选一个 | ② 模板层 |
+| **人物/地点主页** | 多视图嵌同一笔记（`Books.base#Author` + `Clippings.base#Author`）；本库插件研究可用 `![[插件汇总.base#…]]` 改造 | 范式 B |
+
+## 七、边界（不要误当成方法论）
+
+- README 自陈 "in no way dogmatic, just one example"；库内 103 篇是演示数据，**不代表可规模化的数据量**（他本人真库更大，公开的是模板）。
+- 零社区插件：所有能力来自核心 Bases + Templates + Daily notes + zk-prefixer，因此**没有** Dataview/Templater 相关机制可参考。
+- 无脚本、无自动化、无 git 工作流文件（`.gitignore` 只忽略 Obsidian 缓存类）。
+- 未见 ` ```base ` 代码块用法，故「代码块形态是否支持 `formulas:`/`groupBy:`」在本仓库**仍无证据**（沿用上一轮的待实测项）。
+
+## 联动
+
+- [Bases](../插件研究/Bases.md) — file 属性表、`this` 三种指向、`file.backlinks` 性能建议（本仓库的 `hasLink(this)` 正是其落地）
+- [Bases 嵌入模板与日期标签筛选](../问题讨论/Bases%20嵌入模板与日期标签筛选.md) — 本仓库把该文 3 项「待实测」中的 2 项坐实（日期比较可用、frontmatter 日期类型由 `types.json` 决定）
+- [文件创建与修改时间展示](../使用经验/文件创建与修改时间展示.md) — kepano 不用 `file.ctime`，而是用 frontmatter `created`（可控、跨设备稳定），正好规避 OneDrive 落地重置问题
+- [Linter](../插件研究/Linter.md) — 本机 `created` 的写入方，与 kepano 的 `{{date}}` 烘焙是同一目的的两条路
+- [Dataview](../插件研究/Dataview.md) — 本仓库全未使用，可作「纯核心插件能否替代 Dataview」的样本
+- 参考文章：https://stephango.com/vault（作者本人对这套结构的讲解，README 指向它）

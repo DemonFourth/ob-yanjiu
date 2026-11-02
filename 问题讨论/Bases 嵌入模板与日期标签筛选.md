@@ -97,8 +97,18 @@ filters:
     - file.ctime.format("YYYY-MM-DD") == this.file.name
 ```
 
-`this.file.name` 是 String（Bases file 属性表），`.format()` 也返回同格式字符串，直接字符串比。局限：文件名必须是纯日期；本机日记格式是 `YYYYMMDD_dddd`，对不上（除非把左边也 `format` 成同样形状，`dddd` 之类令牌 Bases 是否支持**未核验**）。
-另一条同思路写法 `== date(this.file.name).format("YYYY-MM-DD")` 因 `date()` 文档只声明了 `YYYY-MM-DD HH:mm:ss`，纯日期串能否解析**未核验**，不优先用。
+`this.file.name` 是 String（Bases file 属性表），`.format()` 也返回同格式字符串，直接字符串比。局限：**文件名必须正好等于**日期串。
+
+**更宽的变体（已被 kepano 实战坐实，优于上面这条）**——改用 `contains` 而非 `==`，就不要求文件名是纯日期：
+
+```base
+filters:
+  and:
+    - created.toString().contains(this.file.name)
+```
+
+`Daily.base` 的原型是五条 `or`（见 [kepano-obsidian 研究](../仓库研究/kepano-obsidian%20研究.md) 范式 C）：`file.name.contains(this.file.name)` / `created|start|end.toString().contains(this.file.name)` / `file.links.contains(this.file)`。好处是**文件名不必是纯日期**：宿主笔记叫 `2026-11-02` 时，`002-如何记笔记-2026-11-02.md` 这种「标题里含日期」的文件也能被 `file.name.contains()` 捞到。
+另一条同思路写法 `== date(this.file.name).format("YYYY-MM-DD")` 因 `date()` 文档只声明了 `YYYY-MM-DD HH:mm:ss`，纯日期串能否解析**未核验**，且既然 `toString().contains()` 可用就没必要走它。
 
 ## 三、tag：直接函数，别用字符串 contains
 
@@ -147,13 +157,18 @@ filters:
 3. **性能**：base 默认扫全库，只靠 `filters` 收窄（没有 Dataview 的 `from` 来源子句）。日期/tag 筛选是逐行判断，几千篇无感；几万篇以上再考虑 Dataview 或一次性插件。
 4. **`.base` 键名以本机现有文件为准**：`views` / `order` / `sort`（`- property: ... direction: DESC`）/ `groupBy` / `summaries` / `filters` / `formulas` 这些键在本机 asar 与 `插件汇总.base`、`0-Inbox/查询孤立文件.base` 里都实测出现过；视图级 `filters` 也能写（见 `查询孤立文件.base`）。
 
-## 五、待实测（都是 30 秒级）
+## 五、待实测（更新自 2026-11-02 的 [kepano-obsidian 研究](../仓库研究/kepano-obsidian%20研究.md)）
 
-| # | 要验什么 | 怎么验 |
+| # | 要验什么 | 状态 |
 | --- | --- | --- |
-| 1 | 本机 ` ```base ` 块是否支持 `formulas:` / `groupBy:` / `summaries:`（文档示例只给了 `filters`+`views`） | 新建临时笔记贴 ` ```base ` 块，加一行 `formulas:`，看是否报错/是否渲染 |
-| 2 | 核心模板插入时 `{{date:YYYY-MM-DD}}` 是否被替换进代码块内部（纯文本替换理论上会） | 把上面 A 的块存成模板，新建笔记调用模板，看块里日期是否变成当天 |
-| 3 | `file.ctime` 在筛选里能否直接用 `>= today()` 这类日期对象比较（本文给了字符串 `format()` 绕法，不需要它） | 高级筛选编辑器（点 `</>`）写 `file.ctime >= today()` 看是否接受 |
+| 1 | 本机 ` ```base ` 块是否支持 `formulas:` / `groupBy:` / `summaries:`（文档示例只给了 `filters`+`views`） | ⏳ 仍未验。kepano 全库 **0 处 ` ```base ` 代码块**（一律用独立 `.base` + `![[X.base#视图]]`），故该形态无第三方实战证据 |
+| 2 | 核心模板插入时 `{{date:YYYY-MM-DD}}` 是否被替换进代码块内部 | ⏳ 仍未验。旁证：kepano 把 `{{date}}` 写在**模板的 frontmatter** 里（`created: {{date}}`、`last: {{date}}`），再由 base 去读该属性，等于绕开了「替换进 base 块」这件事 |
+| 3 | `file.ctime` 能否直接用 `>= today()` 这类日期对象比较 | ✅ **可用**。`Ratings.base:30` 实战写法 `last > now() - "60d"`（duration 字面量带引号），日期比较成立；因此 C 方案不必退回字符串比 |
+| 4 | YAML `created` 被 Bases 判成 Date 还是 String | ✅ **由 `.obsidian/types.json` 决定**（属性类型登记表，kepano 库里 `created/last/date/acquired… = date`）。UI 侧在「文件属性」里给属性设类型即写入该文件；本机该表存在与否需自查 |
+| 5 | 不比较日期类型时，还有什么稳妥写法 | ✅ 新增第四种写法：`created.toString().contains(this.file.name)` —— kepano 的 `Daily.base` 用它把「日期属性」当字符串子串匹配日记文件名，零烘焙、跨格式（`YYYY-MM-DD HH:mm` 天然含 `YYYY-MM-DD`） |
+
+**推荐口径改判**：日期索引页首选 kepano 的 **`![[Daily.base]]` + `this.file.name` 动态锚定**（写法见上 C/D 之间的第 5 项），而不是上文的 A（模板烘焙）。烘焙只在「需要固定历史日期且笔记名不含日期」时才用。
+
 
 ## 联动
 
