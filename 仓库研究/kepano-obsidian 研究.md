@@ -189,6 +189,14 @@ views:
 6. `list(...)` 显式包装属性后再 `contains(this)`，是处理「多值链接属性」的固定句式。
 7. 表达式里出现 `value` 作为 `filter()` 的隐式元素变量（`Related.base`）。
 
+### 5.1 tag 的真实边界（2026-11-02 对下载副本实测）
+
+- 103 篇 `.md` 中 **45 篇**有 frontmatter `tags`，**正文 0 个 `#tag`**；双链数量 frontmatter **134** / 正文 **75**——边主要写在属性里，不在正文。
+- 21 个 `Categories/*.md` 全部只有 `tags: [categories]`；**该 tag 不被任何 base 消费**，只服务于核心标签面板的聚合浏览（导航标记，不是分类条件）。
+- 类型/宿主页另有自我标记 tag（`genres`、`movies/genres`、`music/genres`、`places/types`、`products/types`、`meetings/type`、`events`、`conferences`、`journal`、`0🌲`…），同样不参与按对象的分类查询。
+- **真正参与查询的 tag 只有 4 处**：`Journal.base:3` 的 `tags.contains("journal")`、`Evergreen.base:3` 的 `tags.contains("0🌲")`（两条扁平状态轴，都没有对应节点页）；`Daily.base:22-23/47-48/63-64` 的 `!file.tags.contains("daily"/"monthly")` 与 `Places.base:77` 的 `!tags.containsAny("cities","countries")`（排除法）；`Related.base:8` 的 `TagsOverlap`（相关性辅助公式）。
+- 结论：**分类轴全部走链接**（20+ 张 base 无一例外写 `categories.contains(link("X"))`），tag 只承担 **状态标记、排除条件、相关性辅助** 三类用途。准确说法是「分类零 tag」，不是「零 tag」。
+
 ## 六、对法库可迁移什么（仅方案，未改动用户 vault）
 
 > 本节是**应用建议**，不是仓库自身的逻辑；要理解这套库为什么这么转，看第八节「内在逻辑」。迁移与否取决于个人取舍，与本文结论无关。
