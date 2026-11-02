@@ -282,6 +282,55 @@ views:
 2. 新增一个「导演页」要动几篇电影笔记？（零——插 `Director Template`、命名，完事）
 3. 把 `Sci-fi` 改名「科幻」会丢东西吗？（不丢——边是引用，改名自动跟随；这正是它强于「按标签名匹配字符串」的地方）
 
+## 十、文件分层与最小阅读路径（依赖图）
+
+判断一个文件是不是「底层」，只有一个标准：**它是否被别的文件依赖/消费**。只被「插入/手动使用」的是构造器或工具，不参与依赖图。
+
+```
+.obsidian/types.json          语义登记：属性是 date / number / multitext
+        │  决定所有查询怎么解释值
+        ▼
+References/*.md  ───────►  Categories/*.md
+（19 篇对象，其中 9 篇正文全空）   （21 篇，也是节点：被 categories: [[X]] 指向）
+        │  被查询
+        ▼
+Templates/Bases/*.base        查询函数（30 个；24 个被嵌入，6 个工具型未被嵌入）
+        │  被嵌入
+        ▼
+宿主页：Categories / 类型节点页 / 日记页 / 对象主页
+        ▲  由
+Templates/*.md                构造器（52 个，其中 18 个嵌 base）
+        ▲  由
+写入入口：daily-notes / zk-prefixer / 新建笔记
+```
+
+| 层 | 文件 | 为什么在这层 | 实测依据 |
+| --- | --- | --- | --- |
+| 0 语义 | `.obsidian/types.json` | 51 个属性类型的登记表；`created: date` 决定 Daily.base 的字符串匹配能否成立 | `types.json` 51 条 |
+| 1 原子 | `References/Blade Runner.md` 等 19 篇 | 唯一的「数据」：正文可空、边全在 frontmatter | 9/19 正文全空 |
+| 1b 节点 | `References/Sci-fi.md`、`Parks.md` | 既是节点（被引用）又是宿主（嵌 base）；`Parks` 还携带 `icon/color` 渲染参数 | `Sci-fi.md` 全文 5 行 |
+| 2 函数 | `Templates/Bases/Genre.base`、`Daily.base`、`Backlinks.base` | 纯查询、零数据；`Genre.base` 唯一一条过滤表达式，未写死任何类名 | `Genre.base:3` |
+| 3 宿主 | `Categories/Movies.md`、`References/Kevin Kelly.md` | 只做「嵌入视图」；`Kevin Kelly` 用三张表拼出人物主页 | 46 处嵌入、25 处带视图名 |
+| 4 构造器 | `Templates/Genre Template.md`、`Author Template.md` | 插入即建节点/主页；`Genre Template` 与 `Sci-fi.md` **逐字相同**（`diff` 无输出） | 52 模板 / 18 嵌 base |
+| 5 写入 | `.obsidian/daily-notes.json`、`zk-prefixer.json`、`.obsidian/templates.json` | 决定新笔记落在哪、用哪个模板 | 配置 4 个 json |
+
+**派生件（不必逐读，全是机械重复）**：其余 19 个分类 `.base`、34 个对象模板、21 个 `Categories/*.md`。
+
+**6 个未被任何笔记嵌入的工具型 base**：`Attachments` / `Backlinks` / `Everything` / `Ratings` / `Related` / `Templates`——它们是留给你按需挂到任意笔记上的，不出现在演示数据里，但属于范式 D/E/F 的入口。
+
+### 最小理解集（8 个文件，按序读）
+
+1. `.obsidian/types.json` — 只看 `categories` / `created` / `rating` 三行
+2. `References/Blade Runner.md` — 一篇笔记的最小单位：正文空、4 条边
+3. `References/Sci-fi.md` — 节点页可以只有一行嵌入
+4. `Templates/Bases/Genre.base` — 最纯的「函数」
+5. `Templates/Genre Template.md` — 与第 3 步逐字相同 → 悟到「模板=接节点动作」
+6. `Templates/Author Template.md` — 构造器两张边 + 一个视角
+7. `Templates/Bases/Daily.base` + `Daily/2023-09-12.md` — 同一模式的时间版
+8. `References/Parks.md` + `Templates/Bases/Map.base` — 节点携带渲染参数
+
+读完这 8 个，其余 200+ 文件都能用同一套语法反推。
+
 ## 联动
 
 - [Bases](../插件研究/Bases.md) — file 属性表、`this` 三种指向、`file.backlinks` 性能建议（本仓库的 `hasLink(this)` 正是其落地）
