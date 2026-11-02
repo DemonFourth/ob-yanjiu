@@ -334,19 +334,72 @@ views:
 T1（2 分钟，验形态）→ T4（验块能力，决定 T3 能否用代码块）→ T2（验动态日期锚定，含 T2b 兜底）→ T3（验模板复用）。
 四项跑完，本文第五节 5 个待实测项可全部结案；把结果（尤其失败项的报错原文）回来说一声，我据此把结论从「文档证明」升级成「本机实测证明」，并决定要不要把 T2 的 base 正式搬进法库。
 
-## 七、名称驱动的通用模板（宿主名 = 标签名，一个 base 吃所有标签页）
+## 七、名称驱动的通用模板（一个 base 吃所有主题页）
 
-第六节 T1 那份是**写死** `"obsidian"` 的，换个标签就得再建一个 base——那不是模板。kepano 库里的正解是让 base 去读**嵌入它的那篇笔记**（`this`），一份 base 服务 N 篇笔记（全库实测 44 处 `contains(this)`，见 [kepano-obsidian 研究](../仓库研究/kepano-obsidian%20研究.md) 范式 B）。
+第六节 T1 那份是**写死** `"obsidian"` 的，换个标签就得再建一个 base——那不是模板。本节给名称驱动版。
 
-### 主方案：共享 `.base` + 模板只放一行嵌入
+**出处先说清（对上一轮的归因纠错）**：仓库原型是**链接式** `list(x).contains(this)`；而我上一轮当作「主方案」给的 `file.hasTag(this.file.name)` **是我的外推，kepano 全库 0 处使用 `hasTag`、也没有任何把 `this.file.name` 当标签值的写法**（普查证据见 [kepano-obsidian 研究](../仓库研究/kepano-obsidian%20研究.md)）。结构（模板=frontmatter+一行嵌入）照抄了仓库，机制没照搬。下面按仓库原型在前、外推变体在后重排。
 
-**① 建一次** `0-Inbox/标签索引.base`：
+### 仓库原型：宿主页模板 + `list(x).contains(this)`
+
+kepano 有 **18 个「嵌 base 的模板」**（实测 `grep -l "\.base" Templates/*.md` = 18），形态统一是 frontmatter + 一行 base 嵌入。逐字（节选 4 个）：
+
+```markdown
+# Templates/Genre Template.md
+---
+tags:
+  - genres
+---
+![[Genre.base]]
+
+# Templates/Movie Genre Template.md
+---
+tags:
+  - movies/genres
+---
+![[Movies.base#Genre]]
+
+# Templates/Meetings List Template.md
+![[Meetings.base#Person]]          ← 连 frontmatter 都没有，正文就一行
+
+# Templates/City Template.md（一次拼三张表）
+---
+categories:
+  - "[[Places]]"
+type:
+  - "[[Cities]]"
+loc:
+coordinates:
+  - "35.021041"
+  - "135.7556075"
+---
+## Trips
+
+![[Trips.base#Location]]
+
+## Places
+
+![[Map.base#Location]]
+
+![[Places.base#Location]]
+```
+
+其余 14 个同构（完整三组分类见 [kepano-obsidian 研究](../仓库研究/kepano-obsidian%20研究.md) 范式 B）：`Place Type`→`Map.base#Type`+`Places.base#Type`、`Meeting Type`→`Meetings.base#Type`、`Product Type`→`Products.base#Type`、`Music Genre`→`Albums.base#Genre`、`Video Game Genre`→`Games.base#Genre`、`Author`/`Actor`/`Director`/`Musician`/`People`→`Books.base#Author`/`Movies.base#Actor`/`Movies.base#Director`/`Albums.base#Artist`/`Meetings.base#Person`、`Game Studio`→`Games.base#Studio`、`Podcast`→`Podcast episodes.base#Show`，外加时间组 `Daily Note`→`Daily.base`、`Monthly Note`→`Daily.base#Monthly`。
+
+base 侧对应的 filter（逐字）：`Genre.base:3` `list(genre).contains(this)`、`Movies.base:160` `list(director).contains(this)`、`Books.base:41` `list(author).contains(this)`、`Meetings.base:31` `list(people).contains(this)`。
+
+机制三条要点：
+
+1. **驱动量是被引用的笔记对象**，不是字符串：文档写 `genre: ["[[Sci-fi]]"]`，宿主页 `References/Sci-fi.md` 嵌 `![[Genre.base]]` 就自动列出 Sci-fi 影片。标题随便起、改名自动跟随，**不受「标题必须等于标签名」约束**——这是它比 tag 版强的地方。
+2. **一个 base 服务多类宿主**：`Movies.base` 里 Actor/Genre/Director/Soundtrack/Theater 五个视图对应五类宿主模板，全部复用同一份顶层 filter。
+3. **宿主页自己的 `tags:` 是自我标记**（`genres`、`movies/genres`、`places/types`、`products/types`），意思是「本页是一个类型页」，**不是被查文档的标签**。我上一轮把这条读成「嵌套标签要写全」的坑，属误读，已撤回。
+
+### 变体一（本库适配，仓库无先例）：标签名驱动
 
 ```yaml
 filters:
   and:
     - file.hasTag(this.file.name)
-    - '!file.name.contains("模板")'
 views:
   - type: table
     name: 同名标签
@@ -362,7 +415,7 @@ views:
         direction: DESC
 ```
 
-**② 建模板** `4-Archives/00Template/标签笔记模板.md`（Templater 模板文件夹）：
+模板 `4-Archives/00Template/标签笔记模板.md`：
 
 ```markdown
 ---
@@ -372,52 +425,27 @@ tags:
 ![[标签索引.base]]
 ```
 
-**③ 用法**：新建笔记 → 命名 `obsidian` → 插入模板 → 该页自动列全库 `#obsidian`；再建一篇命名 `插件` 的笔记插同一个模板 → 列 `#插件`。**base 一行都不用改**。
+用法：新建笔记命名 `obsidian` → 插模板 → 列 `#obsidian`；再建一篇命名 `插件` 插同一模板 → 列 `#插件`。
 
-源码依据（本机 asar）：`hasTag` 的入参声明为 `variadic`、类型 `hK`（String），实现里 `t.map(function(e){return new gK(e.data)})` 会把传入字符串经 `vK()` 补 `#` 再小写比对 —— 所以传 `this.file.name`（String）与传字面量 `"obsidian"` 走的是同一条路径，只是取值时机从「建 base 时」变成「渲染时读宿主」。
+成立性只有**间接证据**：本机 asar 里 `hasTag` 的入参声明为 `variadic` + 类型 `hK`（String），实现 `t.map(function(e){return new gK(e.data)})` 把传入字符串经 `vK()` 补 `#` 再小写比对，因此传 `this.file.name` 与传字面量走同一条路径。但「`this.file.name` 在嵌入态能否被解析成宿主文件名」这一环**仓库无先例、文档未单列，必须实测**（第六节 T2 已用过 `this.file.name`，可顺带交叉验证）。
 
-### 备选 A：模板自带 ` ```base ` 块（不要共享文件，每篇独立）
+### 变体二：模板自带 ` ```base ` 块（每篇独立）
 
-把模板写成下面这样，插入后每篇标签笔记各自携带一份查询（改逻辑要逐篇改，好处是单篇可微调、删笔记即删查询）：
+把变体一的查询直接写进模板的 ` ```base ` 围栏里即可。仓库 **0 处** ` ```base ` 代码块，此形态完全属外推，依赖两件事都要实测：块能否渲染（T4）、块内 `this` 是否指向所在笔记。好处是单篇可微调、删笔记即删查询；代价是改逻辑要逐篇改。
 
-````markdown
----
-tags:
-  - 标签索引
----
-```base
-filters:
-  and:
-    - file.hasTag(this.file.name)
-views:
-  - type: table
-    name: 同名标签
-    order:
-      - file.name
-      - file.ctime
-```
-````
+### 选型建议（本库实况）
 
-⚠ 此形态依赖两件事，都要实测：` ```base ` 块能否渲染（第六节 T4）、以及**块内 `this` 是否同样指向所在笔记**（文档只写了「嵌入在笔记里 → `this`=宿主」，代码块形态未单列）。
-
-### 备选 B：链接式分类（标题与标签不必同名时）
-
-若标签是嵌套形式（如 `#Obsidian/插件`）或标题想带前后缀，改用 kepano 的机制：文档 frontmatter 写 `categories: ["[[插件]]"]`，base 用
-
-```yaml
-filters:
-  and:
-    - list(categories).contains(this)
-```
-
-比较的是 **File 对象**而非字符串，所以标题不必等于标签名，还能吃别名；代价是要给每篇文档补 `categories` 属性（一次性批量可用 Dataview/QuickAdd 或脚本）。这正是本库 [CODE+PARA 重构](./CODE%2BPARA%20重构.md) 记的「85/138 篇零链接」病根的反面处方。
+| 现状 | 建议 |
+| --- | --- |
+| 已有 `#obsidian`/`#插件` 标签体系、88% 文档零链接（见 [CODE+PARA 重构](./CODE%2BPARA%20重构.md)） | 先跑**变体一**（零改造、当天可见结果），验证「名称驱动」这件事本身成立 |
+| 要长期可检索、要治零链接 | 迁到**仓库原型**（`categories`/`genre` 链接属性 + `contains(this)`），但它要求给存量文档补属性=改用户数据，**需单独授权** |
+| 拿不准 | 同一篇宿主笔记里两个 base 各嵌一份，对比一周再看留哪个 |
 
 ### 边界与坑
 
-1. **宿主名必须正好是标签名**（主方案）：`hasTag` 大小写不敏感，所以标题 `Obsidian` 能匹 `#obsidian`；但标题 `Obsidian 插件` 匹不到 `#obsidian`。
-2. **嵌套标签要写全**：文件只有 `#Obsidian/插件` 时，宿主名得是 `Obsidian/插件` 才命中（`tagMatches` 是「宿主串是文件标签的前缀 + 边界为 `/`」，反向不成立）。
-3. **`this` 只在嵌入态有定义**：把 `标签索引.base` 直接在主区打开（不嵌进笔记）时 `this`=base 自己，结果集会变成「带 `#标签索引` 标签的文件」——看到奇怪结果先确认是从哪篇笔记里看的。
-4. 主方案里 `'!file.name.contains("模板")'` 只是照抄 kepano 的排除套路，本库若无同名文件可删。
+1. 变体一要求**宿主名正好是标签名**（大小写不敏感）：`Obsidian` 能匹 `#obsidian`，`Obsidian 插件` 匹不到；文件只有 `#Obsidian/插件` 时宿主名得写全 `Obsidian/插件`（`tagMatches` 前缀方向性）。
+2. **别直接打开 `.base` 看结果**：不嵌进笔记时 `this`=base 自己，结果集会变成「带 `#标签索引` 的那批宿主页」——这反而是个有用的自检。
+3. 仓库模板里 `categories` 有**两种写法并存**：`Author Template.md` 写成标量 `categories: "[[People]]"`，`City/Director/Actor` 写成列表 `- "[[People]]"`。而查询侧 `categories.contains(link("People"))` 在标量上走的是 String 子串实现、在列表上走元素比较实现（本机 asar 两套 `contains` 不同函数），**是否两种都能命中未实测**，照抄前先测，别当成等价写法。
 
 ## 联动
 

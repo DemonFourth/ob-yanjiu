@@ -102,7 +102,14 @@ views:
 ![[Meetings.base#Person]]
 ```
   `References/Kevin Kelly.md` 更狠：`![[Books.base#Author]]` + `![[Clippings.base#Author]]` + `![[Podcast episodes.base#Guest]]` 三段拼出一个「人物主页」。
-- `Genre.base` 直接把这种宿主驱动写成整个 base 的顶层 filter（`Templates/Bases/Genre.base:3` `list(genre).contains(this)`），于是 `References/Sci-fi.md`、`References/Jazz.md` 这类标签型笔记只要 `![[Genre.base]]` 就自动生成自己的清单——**这正是「建一个 obsidian 笔记、列出所有 obsidian 文档」的通用解**。
+- **配套有 18 个「嵌 base 的模板」**（实测：`grep -l "\.base" Templates/*.md` = 18，形态=frontmatter + 一行嵌入，最短的 `Meetings List Template.md` 连 frontmatter 都没有）。按驱动方式分三组：
+  - **类型/标签宿主**（frontmatter 只有自我标记的 `tags:`）：`Genre`→`![[Genre.base]]`、`Movie Genre`→`![[Movies.base#Genre]]`、`Music Genre`→`![[Albums.base#Genre]]`、`Video Game Genre`→`![[Games.base#Genre]]`、`Place Type`→`![[Map.base#Type]]`+`![[Places.base#Type]]`、`Meeting Type`→`![[Meetings.base#Type]]`、`Product Type`→`![[Products.base#Type]]`、`Meetings List`→`![[Meetings.base#Person]]`
+  - **对象宿主**（`categories:` + `type:` 属性，被查询侧当关系值引用）：`Author`→`![[Books.base#Author]]`、`Actor`→`![[Movies.base#Actor]]`、`Director`→`![[Movies.base#Director]]`、`Musician`→`![[Albums.base#Artist]]`、`People`→`![[Meetings.base#Person]]`、`Game Studio`→`![[Games.base#Studio]]`、`Podcast`→`![[Podcast episodes.base#Show]]`、`City`→一次拼三张表 `![[Trips.base#Location]]`+`![[Map.base#Location]]`+`![[Places.base#Location]]`
+  - **时间宿主**：`Daily Note`→`![[Daily.base]]`、`Monthly Note`→`![[Daily.base#Monthly]]`（月记复用同一个 Daily.base 的另一视图，另带 `aliases`/`previous`/`next` 三个属性做月份翻页）
+  ⚠ 第一组模板 frontmatter 里的 `tags: genres` / `movies/genres` / `places/types` 是**宿主页的自我标记**（"本页是类型页"），不是被查文档的标签——别误读成查询条件。
+
+- 另注意 `categories` 在模板里有**两种写法并存**：`Author Template.md` 是标量 `categories: "[[People]]"`，`City`/`Director`/`Actor` 是列表 `- "[[People]]"`；查询侧 `categories.contains(link("People"))` 在标量上走 String 子串实现、在列表上走元素比较实现（本机 asar 两套 `contains`），两种是否都能命中未实测。
+- `Genre.base` 直接把这种宿主驱动写成整个 base 的顶层 filter（`Templates/Bases/Genre.base:3` `list(genre).contains(this)`），于是 `References/Sci-fi.md`、`References/Jazz.md` 这类类型笔记只要 `![[Genre.base]]` 就自动生成自己的清单——**驱动量是被引用的笔记对象，不是字符串**，所以标题不受限。
 
 ### C. 日期索引（回答上一轮那个问题的实战版）
 
