@@ -190,6 +190,150 @@ filters:
 **推荐口径改判**：日期索引页首选 kepano 的 **`![[Daily.base]]` + `this.file.name` 动态锚定**（写法见上 C/D 之间的第 5 项），而不是上文的 A（模板烘焙）。烘焙只在「需要固定历史日期且笔记名不含日期」时才用。
 
 
+## 六、法库适配版试验包（2026-11-02 交付，按本机实况定制）
+
+**本机实况取证**（决定下面写法的前提）：核心「模板」插件 `templates: false`（关闭）、**Templater 已启用**且模板文件夹 = `4-Archives/00Template`、`trigger_on_file_creation_mode: "folder"` 且 `folder_templates: []`（不会自动套模板）；`.obsidian/types.json` 已登记 **`created: datetime`、`modified: datetime`、`date: date`** → Linter 写的 `YYYY-MM-DD HH:mm` 在 Bases 里**按日期处理**，可用 `.year/.month/.day/.format()`；日记实际落点 `2-Areas/Journal/YYYY/MM/YYYYMMDD_星期.md`（宿主名含 `20261102` 这种**无连字符**日期串，所以匹配串必须是 `YYYYMMDD`）。粗匹配全库带 Obsidian 标签的文件约 152 篇（grep 口径偏松，Bases 结果应在同量级）。
+
+### T1 · tag 索引（先跑这个，验证嵌入形态 + hasTag 语义）
+
+新建 `0-Inbox/试验-标签.base`：
+
+```yaml
+filters:
+  and:
+    - file.hasTag("obsidian")
+views:
+  - type: table
+    name: 带 obsidian 标签
+    order:
+      - file.name
+      - file.tags
+      - file.ctime
+    sort:
+      - property: file.ctime
+        direction: DESC
+```
+
+再在任意一篇笔记里写一行 `![[试验-标签.base]]`。
+
+**验收**：① 出现插件笔记清单（十几到百级）；② 把 `"obsidian"` 改成 `"Obsidian"` 结果**不变**（大小写不敏感）；③ 只有 `#Obsidian/插件` 这类子标签的文件也**应出现**（嵌套命中）；④ 与 `插件汇总.base` 的 `file.tags.contains()` 结果对比应基本一致（本文第三节的改判）。
+
+### T2 · 日期索引（动态锚定，零烘焙）
+
+新建 `0-Inbox/试验-日期.base`，然后在**今天的日记**（`2-Areas/Journal/2026/11/20261102_星期一.md`，未创建就先按 `Ctrl+P` → 打开/创建今日日记）正文写 `![[试验-日期.base]]`：
+
+```yaml
+filters:
+  or:
+    - 'this.file.name.contains(file.ctime.format("YYYYMMDD"))'
+    - '!created.isEmpty() && this.file.name.contains(created.format("YYYYMMDD"))'
+    - file.links.contains(this.file)
+views:
+  - type: table
+    name: 当天相关
+    filters:
+      and:
+        - file.path != this.file.path
+    order:
+      - file.name
+      - file.ctime
+      - created
+    sort:
+      - property: file.ctime
+        direction: ASC
+```
+
+三条分支各管一件事：文件系统创建日 = 日记当天 / frontmatter `created` = 当天（**带 `!created.isEmpty()` 护栏**，否则大量无 `created` 的文件会让该行报错）/ 出链指向这篇日记。视图级 `filters` 把日记自己排除（这个形状在本机 `0-Inbox/查询孤立文件.base` 已在用）。
+
+**验收**：① 表里应出现今天新建的笔记（近 3 天库内 mtime 变化的文件 8 个，今天新建的应在其中）；② 把日记文件名改一个数字（或换到 `20261029_星期四.md` 里嵌同一个 base）→ 结果集应**换成那天的**文件，证明是动态锚定而非写死；③ 若整表空白且无报错，多半是 `YYYYMMDD` 令牌不被认（见 T2b）。
+
+**T2b · 令牌保险版**（若上面 ② 失败，多半是 `YYYYMMDD` 这个 `format` 令牌不被认；用这版替换整个文件内容）：
+
+```yaml
+filters:
+  and:
+    - file.ctime.year == this.file.ctime.year
+    - file.ctime.month == this.file.ctime.month
+    - file.ctime.day == this.file.ctime.day
+views:
+  - type: table
+    name: 当天相关
+    filters:
+      and:
+        - file.path != this.file.path
+    order:
+      - file.name
+      - file.ctime
+    sort:
+      - property: file.ctime
+        direction: ASC
+```
+
+它锚的是**宿主笔记自己的 `file.ctime`**（文件系统时间，恒为 Date 类型），既不依赖文件名格式，也不依赖 `format` 令牌，是三条路里最不容易踩空的一条；代价是丢掉 frontmatter `created` 那条分支（口径退回「文件落盘时间」）。
+
+### T3 · Templater 模板复用（烘焙路线，验证「模板里放 base」）
+
+在 Templater 模板文件夹建 `4-Archives/00Template/Bases 日期索引模板.md`：
+
+````markdown
+---
+created: <% tp.date.now("YYYY-MM-DD HH:mm") %>
+---
+## 当天新建
+
+```base
+filters:
+  and:
+    - file.ctime.format("YYYY-MM-DD") == "<% tp.date.now("YYYY-MM-DD") %>"
+views:
+  - type: table
+    name: 当天新建
+    order:
+      - file.name
+      - file.ctime
+    sort:
+      - property: file.ctime
+        direction: ASC
+```
+````
+
+用 `Ctrl+P` → Templater: Insert template（或你惯用的调用方式）插入到一篇新笔记。
+
+**验收**：① 代码块里应出现真实日期串（如 `== "2026-11-02"`），**证明 `<% %>` 在 ` ```base ` 围栏内部同样被替换**（本文待实测 #2）；② 表格只列当天创建的文件；③ 隔天再打开该笔记，日期**不变**（烘焙语义），与 T2 的动态语义形成对照。
+注意：Linter 会在创建时重写 frontmatter `created`，与模板里那行 `<% tp.date.now %>` 是同一口径、不会打架，但**别**再叠核心「模板」插件的 `{{date}}`（该插件现为关闭状态，若临时开启，`{{date:YYYY-MM-DD}}` 与 Templater 标签二选一）。
+
+### T4 · ` ```base ` 代码块的能力边界（回答待实测 #1）
+
+在临时笔记里整段贴入，看三件事：
+
+````markdown
+```base
+filters:
+  and:
+    - file.hasTag("obsidian")
+formulas:
+  年份: file.ctime.year
+properties:
+  formula.年份:
+    displayName: 创建年份
+views:
+  - type: table
+    name: 块内公式
+    order:
+      - file.name
+      - formula.年份
+    limit: 10
+```
+````
+
+**验收三问**：① 块是否渲染成表（不渲染=本机代码块形态只吃 `filters`+`views`）；② `formulas` 是否生效（列里有没有年份数字）；③ `properties.displayName` 是否生效（表头显示「创建年份」还是 `formula.年份`）；④ 顺手试 `groupBy:` 与 `summaries:`。
+**若报错，把提示原文抄回来**（含报错指向的键名），这是判定「块形态与 `.base` 文件是否同一解析器」的最直接证据。
+
+### 建议顺序与产出
+
+T1（2 分钟，验形态）→ T4（验块能力，决定 T3 能否用代码块）→ T2（验动态日期锚定，含 T2b 兜底）→ T3（验模板复用）。
+四项跑完，本文第五节 5 个待实测项可全部结案；把结果（尤其失败项的报错原文）回来说一声，我据此把结论从「文档证明」升级成「本机实测证明」，并决定要不要把 T2 的 base 正式搬进法库。
+
 ## 联动
 
 - [Bases](../插件研究/Bases.md) — file 属性表、`this` 三种指向、高级筛选编辑器、与 Dataview 字段名不通用
