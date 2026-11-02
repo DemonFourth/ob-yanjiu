@@ -334,6 +334,91 @@ views:
 T1（2 分钟，验形态）→ T4（验块能力，决定 T3 能否用代码块）→ T2（验动态日期锚定，含 T2b 兜底）→ T3（验模板复用）。
 四项跑完，本文第五节 5 个待实测项可全部结案；把结果（尤其失败项的报错原文）回来说一声，我据此把结论从「文档证明」升级成「本机实测证明」，并决定要不要把 T2 的 base 正式搬进法库。
 
+## 七、名称驱动的通用模板（宿主名 = 标签名，一个 base 吃所有标签页）
+
+第六节 T1 那份是**写死** `"obsidian"` 的，换个标签就得再建一个 base——那不是模板。kepano 库里的正解是让 base 去读**嵌入它的那篇笔记**（`this`），一份 base 服务 N 篇笔记（全库实测 44 处 `contains(this)`，见 [kepano-obsidian 研究](../仓库研究/kepano-obsidian%20研究.md) 范式 B）。
+
+### 主方案：共享 `.base` + 模板只放一行嵌入
+
+**① 建一次** `0-Inbox/标签索引.base`：
+
+```yaml
+filters:
+  and:
+    - file.hasTag(this.file.name)
+    - '!file.name.contains("模板")'
+views:
+  - type: table
+    name: 同名标签
+    filters:
+      and:
+        - file.path != this.file.path
+    order:
+      - file.name
+      - file.tags
+      - file.ctime
+    sort:
+      - property: file.ctime
+        direction: DESC
+```
+
+**② 建模板** `4-Archives/00Template/标签笔记模板.md`（Templater 模板文件夹）：
+
+```markdown
+---
+tags:
+  - 标签索引
+---
+![[标签索引.base]]
+```
+
+**③ 用法**：新建笔记 → 命名 `obsidian` → 插入模板 → 该页自动列全库 `#obsidian`；再建一篇命名 `插件` 的笔记插同一个模板 → 列 `#插件`。**base 一行都不用改**。
+
+源码依据（本机 asar）：`hasTag` 的入参声明为 `variadic`、类型 `hK`（String），实现里 `t.map(function(e){return new gK(e.data)})` 会把传入字符串经 `vK()` 补 `#` 再小写比对 —— 所以传 `this.file.name`（String）与传字面量 `"obsidian"` 走的是同一条路径，只是取值时机从「建 base 时」变成「渲染时读宿主」。
+
+### 备选 A：模板自带 ` ```base ` 块（不要共享文件，每篇独立）
+
+把模板写成下面这样，插入后每篇标签笔记各自携带一份查询（改逻辑要逐篇改，好处是单篇可微调、删笔记即删查询）：
+
+````markdown
+---
+tags:
+  - 标签索引
+---
+```base
+filters:
+  and:
+    - file.hasTag(this.file.name)
+views:
+  - type: table
+    name: 同名标签
+    order:
+      - file.name
+      - file.ctime
+```
+````
+
+⚠ 此形态依赖两件事，都要实测：` ```base ` 块能否渲染（第六节 T4）、以及**块内 `this` 是否同样指向所在笔记**（文档只写了「嵌入在笔记里 → `this`=宿主」，代码块形态未单列）。
+
+### 备选 B：链接式分类（标题与标签不必同名时）
+
+若标签是嵌套形式（如 `#Obsidian/插件`）或标题想带前后缀，改用 kepano 的机制：文档 frontmatter 写 `categories: ["[[插件]]"]`，base 用
+
+```yaml
+filters:
+  and:
+    - list(categories).contains(this)
+```
+
+比较的是 **File 对象**而非字符串，所以标题不必等于标签名，还能吃别名；代价是要给每篇文档补 `categories` 属性（一次性批量可用 Dataview/QuickAdd 或脚本）。这正是本库 [CODE+PARA 重构](./CODE%2BPARA%20重构.md) 记的「85/138 篇零链接」病根的反面处方。
+
+### 边界与坑
+
+1. **宿主名必须正好是标签名**（主方案）：`hasTag` 大小写不敏感，所以标题 `Obsidian` 能匹 `#obsidian`；但标题 `Obsidian 插件` 匹不到 `#obsidian`。
+2. **嵌套标签要写全**：文件只有 `#Obsidian/插件` 时，宿主名得是 `Obsidian/插件` 才命中（`tagMatches` 是「宿主串是文件标签的前缀 + 边界为 `/`」，反向不成立）。
+3. **`this` 只在嵌入态有定义**：把 `标签索引.base` 直接在主区打开（不嵌进笔记）时 `this`=base 自己，结果集会变成「带 `#标签索引` 标签的文件」——看到奇怪结果先确认是从哪篇笔记里看的。
+4. 主方案里 `'!file.name.contains("模板")'` 只是照抄 kepano 的排除套路，本库若无同名文件可删。
+
 ## 联动
 
 - [Bases](../插件研究/Bases.md) — file 属性表、`this` 三种指向、高级筛选编辑器、与 Dataview 字段名不通用
