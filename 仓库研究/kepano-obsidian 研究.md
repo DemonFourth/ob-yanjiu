@@ -331,6 +331,16 @@ Templates/*.md                构造器（52 个，其中 18 个嵌 base）
 
 读完这 8 个，其余 200+ 文件都能用同一套语法反推。
 
+### 读表达式的顺序（以 `list(genre).contains(this)` 为例）
+
+表达式是**逐行求值**：base 每扫到一个文件，就把该文件当「行变量」代入。读法分三段：
+
+1. `genre` — **行变量**：当前这一行文件的 `genre` 属性；`types.json` 把它登记成 `multitext`，解析后是 Link 对象列表。
+2. `list(...)` — 显式包一层，让单值/多值都能用 `contains`（多值链接属性的固定句式，[语法实测第 6 条](#五语法层面的实测收获可直接补进-bases-研究)）。
+3. `.contains(this)` — 问「这个列表里有没有 `this`」；`this` 是**固定参数**，嵌入时 = 宿主文件（[Bases.md:75-81](../插件研究/Bases.md)），直接打开 base 时 = base 自身（故锚点会"漂移"）。`contains` 比的是**对象全等**（looseEquals），不是字符串。
+
+一句话：**对每一行，判断它的 `genre` 列表是否包含「当前嵌入本表的那个文件」**——嵌入在 `Sci-fi.md` 里，就列出所有 `genre` 含 Sci-fi 的影片。
+
 ## 联动
 
 - [Bases](../插件研究/Bases.md) — file 属性表、`this` 三种指向、`file.backlinks` 性能建议（本仓库的 `hasLink(this)` 正是其落地）
