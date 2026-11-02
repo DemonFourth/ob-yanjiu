@@ -223,6 +223,57 @@ views:
 
 代价也清楚：Bases 公式无跨行 join（`Related.base` 只能用 `list(this.file.links).filter(list(file.links).containsAny(value))` 近似求交集）；`this` 只在嵌入态有意义，直接打开 base 时锚点会漂；`filters` 每次扫全库（无 `from` 收窄）；`file.backlinks`/`file.properties` 不自动刷新。
 
+## 九、一条链路讲透（教学版，逐文件可核对）
+
+### 第 0 步：这个库里没有「清单」这种东西
+
+大量笔记正文是空的：`References/Blade Runner.md`、`References/Obsidian.md`、`Notes/2023 Japan Trip.md` 都只有 frontmatter。这不是没写完，是设计——**清单不落盘**。
+
+### 第 1 步：frontmatter 写的不是标签，是「边」
+
+`Blade Runner.md` 的属性值全是 `[[双链]]`：`categories: ["[[Movies]]"]`、`genre: ["[[Sci-fi]]"]`、`director: ["[[Ridley Scott]]"]`、`cast: ["[[Harrison Ford]]"]`。这四个目标各自都是一篇真实笔记。所以这几行不是在打标签，是**从这部电影往外画四条边**，整库=节点+存在 frontmatter 里的边（`file.links` 明确含 frontmatter 链接，所以图谱视图能看见）。
+
+### 第 2 步：节点页是一个「问题」，不是一份答案
+
+`References/Sci-fi.md` 全文 5 行：`tags: genres` + `![[Genre.base]]`。它不列科幻片，只挂一张表，而这张表问的是「**谁的 genre 边指向我**」，答案就是 `Genre.base:3` 的 `list(genre).contains(this)`。`this` 是**对象**不是字符串，所以同一份 base 挂在不同宿主上出不同清单 —— **base 是问题，宿主笔记是参数**。
+
+### 第 3 步：模板 = 把新节点接进图里的动作
+
+`Templates/Genre Template.md` 与 `References/Sci-fi.md` **逐字相同**。模板的职责不是给笔记套格式，是「建一个节点页」：插模板 → 命名 Sci-fi → 此后任何电影只要写 `genre: ["[[Sci-fi]]"]` 就自动出现在这页上。18 个嵌 base 的模板 = 18 类节点。
+
+### 第 4 步：三种表，差别只在 filter 里写不写 `this`
+
+| 表 | filter | 语义 | 挂在哪 |
+| --- | --- | --- | --- |
+| `Movies.base` 顶层 | `categories.contains(link("Movies"))` | 全集（类名写死） | `Categories/Movies.md` |
+| `Movies.base#Genre` | `list(genre).contains(this)` | 节点（指向我的） | `References/Sci-fi.md` |
+| `Movies.base#Favorites` | 顶层 + `note.rating > 6` | 镜头（同批数据另一切法） | 主页/任意页 |
+
+所以「报表」不是文件，是 base 里的一个 view；`Movies.base` 九个 view = 看同一批电影的九种立场。
+
+### 第 5 步：日期只是同一模式的另一份实现
+
+`Daily/2023-09-12.md` 正文只有 `## Notes` + `![[Daily.base]]`。Daily.base 问「谁和我同一天」，五条 `or` 是五种命中方式（名字含我 / `created` 含我 / `start` 含我 / `end` 含我 / 边指向我）。**类型页与日期页不是两套系统**，都是「宿主驱动查询」；区别只在类型靠边匹配、日期靠字符串包含——因为日期没有独立节点，日记页自己就是那个节点。
+
+### 第 6 步：节点还能携带渲染参数，被别人的查询读走
+
+`References/Parks.md`（地点类型节点）带 `icon: trees`、`color: green`；`Map.base` 的 formula `list(type)[0].asFile().properties.icon` 先把某地点的 `type` 链接解析成 File，再读那篇类型笔记的属性当**地图标记的图标与颜色**。即类型节点不只分类事物，还定义这类事物在视图里长什么样——改 `Parks.md` 的 color，地图上所有公园标记一起变。
+
+### 第 7 步：两个隐形前提
+
+1. **写入时把值做成可比较的形状**：模板里 `created: {{date}}` 在插入瞬间被替换成真实日期；`.obsidian/types.json` 把 `created` 钉成 date、`rating` 钉成 number。缺了这两步，`last > now() - "60d"`、按 `created` 排序、`(now()-birthday).years.floor()` 都不成立。
+2. **零社区插件**：`.obsidian` 只有 6 个 json、无 `plugins/`，整套只用核心 Bases + Templates + Daily notes + zk-prefixer。
+
+### 压缩成一句
+
+**不维护清单，只维护关系；清单永远是关系的投影。** 文件夹=写入位置（Daily/References/Notes/Clippings 不表达归属）；frontmatter 的链接=图的边；base=投影方式；view=镜头；模板=把新节点接进图里的动作。
+
+### 自检三问
+
+1. 为什么 `Blade Runner.md` 正文是空的？
+2. 新增一个「导演页」要动几篇电影笔记？（零——插 `Director Template`、命名，完事）
+3. 把 `Sci-fi` 改名「科幻」会丢东西吗？（不丢——边是引用，改名自动跟随；这正是它强于「按标签名匹配字符串」的地方）
+
 ## 联动
 
 - [Bases](../插件研究/Bases.md) — file 属性表、`this` 三种指向、`file.backlinks` 性能建议（本仓库的 `hasLink(this)` 正是其落地）
