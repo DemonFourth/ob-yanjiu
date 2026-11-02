@@ -136,7 +136,26 @@ views:
         direction: DESC
 ```
 
-对比本机已有的 `4-Archives/00Obsidian使用/插件汇总.base`（可直接读到的真实 YAML）：它用的是 `file.tags.contains("Obsidian")` + `contains("插件")`。`file.tags` 是 List 字段、元素已去掉 `#`，所以那种写法能用，但它是**列表元素全等**且大小写敏感，拿不到嵌套标签；要做 tag 索引页请换成 `file.hasTag()`。
+**改判（2026-11-02 二次取证，撤回本文早先的错误结论）**：本机 `obsidian.asar` 源码显示，标签列表类（`icon="lucide-tags"`，继承通用 List 类）**重写了 `includes`**，逐元素调用 `tagMatches`：
+
+```js
+t.prototype.includes=function(e){for(var t=0,n=this.data;t<n.length;t++){if(n[t].tagMatches(e))return!0}return!1}   // TagsList
+// tagMatches：查询串先 vK() 补 "#"、两边 toLowerCase()，再按「前缀 + 边界是 "/"」判定
+```
+
+所以 `file.tags.contains("Obsidian")` 与 `file.hasTag("Obsidian")` **语义基本等价**——都免写 `#`、都大小写不敏感、都能命中嵌套标签 `#Obsidian/plugin`。本文先前那句「contains 是列表元素全等且大小写敏感、拿不到嵌套标签，必须换成 hasTag」**是错的，予以撤回**：本机已有的 `4-Archives/00Obsidian使用/插件汇总.base` 用 `file.tags.contains("Obsidian")` 没有质量问题。
+
+两者**真实**差别只剩值控件与写法：
+
+| 运算符 | 左值 | 值控件 | 等价原始语法 |
+| --- | --- | --- | --- |
+| `has tag` | **文件**（file） | 标签选择器（chip，带 ×，可从库内已有标签里选） | `file.hasTag("Obsidian")` |
+| `contains` | **文件标签**（file.tags） | 自由文本框（拼错无提示） | `file.tags.contains("Obsidian")` |
+
+推荐仍用 `文件 + has tag`，**理由是防拼错、且能选到库内既有标签**，不是防语义错。
+
+> UI 运算符按**左值类型**给候选：选「文件标签」时只出列表类运算符（`is not exactly` / `is empty` / `contains` / `contains any of` / `contains all of` / `is not empty` / `does not contain…`），选「文件」时才出文件类（`links to` / `in folder` / `has tag` / `has property` / `does not link to` / `is not in folder` / `does not have tag` / `does not have property`）。运算符下拉**顶部是搜索框**（「输入并开始搜索…」），输入只是在过滤候选，不等于要手写表达式；手写原始表达式是行尾的 `</>` 代码按钮。
+
 
 ### 通用「标签笔记」模板（一个模板吃所有 tag）
 
@@ -152,7 +171,8 @@ filters:
 
 ## 四、坑（按严重度）
 
-1. **`ctime` 在你的库里≠撰写日期**：本库在 OneDrive，全库 999 个文件的 `ctime` 落在 2025-08-19 同一天（批量导入/落地，见 [文件创建与修改时间展示](../使用经验/文件创建与修改时间展示.md)）。所以「按 ctime 筛某天」对**新建的笔记**准，对同步进来/复制进来的文件会归到落地那天。想让口径变成「笔记自己声明的创建日」，改筛 frontmatter 的 `created`（本机 Linter 已写入，格式 `YYYY-MM-DD HH:mm`），但 YAML 值被 Bases 判成 Date 还是 String **未核验**，稳妥做法是用点选筛选看一眼该属性的运算符有哪些。
+1. **`ctime` 在你的库里≠撰写日期**：本库在 OneDrive，全库 999 个文件的 `ctime` 落在 2025-08-19 同一天（批量导入/落地，见 [文件创建与修改时间展示](../使用经验/文件创建与修改时间展示.md)）。所以「按 ctime 筛某天」对**新建的笔记**准，对同步进来/复制进来的文件会归到落地那天。想让口径变成「笔记自己声明的创建日」，就得改筛 frontmatter 的 `created`（本机 Linter 已写入，格式 `YYYY-MM-DD HH:mm`）——但见下一条的类型推断规则，这个格式**不会**被自动当日期。
+1b. **frontmatter 值是不是「日期」由源码里两个正则决定**（`obsidian.asar` 属性类型推断函数，逐字）：`KR=/^\d{4}-[01]\d-[0-3]\d$/` → `date`；`YR=/^\d{4}-[01]\d-[0-3]\dT[0-2]\d:[0-5]\d$/` → `datetime`（**要 `T` 分隔**）；其余字符串一律 `text`。所以 Linter 写的 `created: 2026-11-02 10:30`（空格分隔）在自动推断下是**文本**，按它排序/筛选会退化成字符串序。解法=在「文件属性」里把 `created` 显式设成日期类型（写入 `.obsidian/types.json`，即 kepano 库那张 44 项登记表）。同段代码另有解析格式白名单 `["YYYY-MM-DD[T]HH:mm:ss","YYYY-MM-DD[T]HH:mm","YYYY-MM-DD HH:mm:ss","YYYY-MM-DD HH:mm"]`，说明显式声明类型后带空格的形态可解析；但**该白名单的调用点未定位成功**（压缩产物里同名标识符在别的分包重复），此半条算未核验。
 2. **`file.backlinks` / `file.properties` 改库后不自动刷新**，需要重开视图（[Bases](../插件研究/Bases.md)）；`file.ctime/mtime` 是实时的，不受此影响。
 3. **性能**：base 默认扫全库，只靠 `filters` 收窄（没有 Dataview 的 `from` 来源子句）。日期/tag 筛选是逐行判断，几千篇无感；几万篇以上再考虑 Dataview 或一次性插件。
 4. **`.base` 键名以本机现有文件为准**：`views` / `order` / `sort`（`- property: ... direction: DESC`）/ `groupBy` / `summaries` / `filters` / `formulas` 这些键在本机 asar 与 `插件汇总.base`、`0-Inbox/查询孤立文件.base` 里都实测出现过；视图级 `filters` 也能写（见 `查询孤立文件.base`）。
@@ -164,7 +184,7 @@ filters:
 | 1 | 本机 ` ```base ` 块是否支持 `formulas:` / `groupBy:` / `summaries:`（文档示例只给了 `filters`+`views`） | ⏳ 仍未验。kepano 全库 **0 处 ` ```base ` 代码块**（一律用独立 `.base` + `![[X.base#视图]]`），故该形态无第三方实战证据 |
 | 2 | 核心模板插入时 `{{date:YYYY-MM-DD}}` 是否被替换进代码块内部 | ⏳ 仍未验。旁证：kepano 把 `{{date}}` 写在**模板的 frontmatter** 里（`created: {{date}}`、`last: {{date}}`），再由 base 去读该属性，等于绕开了「替换进 base 块」这件事 |
 | 3 | `file.ctime` 能否直接用 `>= today()` 这类日期对象比较 | ✅ **可用**。`Ratings.base:30` 实战写法 `last > now() - "60d"`（duration 字面量带引号），日期比较成立；因此 C 方案不必退回字符串比 |
-| 4 | YAML `created` 被 Bases 判成 Date 还是 String | ✅ **由 `.obsidian/types.json` 决定**（属性类型登记表，kepano 库里 `created/last/date/acquired… = date`）。UI 侧在「文件属性」里给属性设类型即写入该文件；本机该表存在与否需自查 |
+| 4 | YAML `created` 被 Bases 判成 Date 还是 String | ✅ **自动推断只认两个正则**：`YYYY-MM-DD`→date、`YYYY-MM-DDTHH:mm`→datetime，其余=文本；要改判得在「文件属性」里设类型（写进 `.obsidian/types.json`，kepano 库里 `created/last/date/acquired… = date`）。详见第四节坑 1b。**本机法库是否已有这张登记表待查** |
 | 5 | 不比较日期类型时，还有什么稳妥写法 | ✅ 新增第四种写法：`created.toString().contains(this.file.name)` —— kepano 的 `Daily.base` 用它把「日期属性」当字符串子串匹配日记文件名，零烘焙、跨格式（`YYYY-MM-DD HH:mm` 天然含 `YYYY-MM-DD`） |
 
 **推荐口径改判**：日期索引页首选 kepano 的 **`![[Daily.base]]` + `this.file.name` 动态锚定**（写法见上 C/D 之间的第 5 项），而不是上文的 A（模板烘焙）。烘焙只在「需要固定历史日期且笔记名不含日期」时才用。

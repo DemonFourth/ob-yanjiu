@@ -32,6 +32,12 @@
 | `file.size` | Number | 字节数 |
 | `file.tags` | List | 正文 + frontmatter 标签（含行内标签） |
 
+## 标签匹配与属性类型（2026-11-02 本机 asar 源码补证）
+
+- **`file.tags.contains(x)` 与 `file.hasTag(x)` 语义等价**：标签列表类（`icon="lucide-tags"`）重写了 `includes`，逐元素走 `tagMatches`；`tagMatches` 给查询串自动补 `#`、两边 `toLowerCase()`，再按「前缀 + 边界必须是 `/`」判定 → **免写 `#`、大小写不敏感、命中嵌套子标签**（`#Obsidian/plugin` 命中 `obsidian`）。通用 List 的 `contains` 才用 `looseEquals` 做元素全等，标签列表是例外。
+- **筛选 UI 的运算符按左值类型给候选**：左值选「文件标签」→ 只出列表类（`contains` / `contains any of` / `contains all of` / `is empty` / `is not exactly` …）；左值选「文件」→ 才出 `has tag` / `has property` / `links to` / `in folder` 及其 `does not …` 取反项。下拉顶部是**搜索框**，输入只是过滤候选；要手写表达式得点行尾 `</>`（高级筛选编辑器）。
+- **frontmatter 值的类型自动推断只看两个正则**：`/^\d{4}-[01]\d-[0-3]\d$/` → date、`/^\d{4}-[01]\d-[0-3]\dT[0-2]\d:[0-5]\d$/` → datetime（**要 `T` 分隔**），其余字符串= text。故 `created: 2026-11-02 10:30`（Linter 的空格格式）会被当文本，需在「文件属性」里显式设类型——该设置写进 **`.obsidian/types.json`**（kepano 库里有这张 44 项登记表，见 [kepano-obsidian 研究](../仓库研究/kepano-obsidian%20研究.md)）。同段代码另有含空格形态的解析白名单（`YYYY-MM-DD HH:mm` 等），但其调用点未定位成功（压缩产物同名标识符跨分包重复），**未核验**。
+
 ## 出链 / 入链 / 孤立文件（本次问题）
 
 > **踩坑**：Dataview 的隐式字段名 `file.outlinks` / `file.inlinks` 在 Bases 中**不存在**，公式栏会报「无法在类型 File 上找到 outlinks」。两套字段命名空间互不通用。
