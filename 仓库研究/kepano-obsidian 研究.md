@@ -191,6 +191,8 @@ views:
 
 ## 六、对法库可迁移什么（仅方案，未改动用户 vault）
 
+> 本节是**应用建议**，不是仓库自身的逻辑；要理解这套库为什么这么转，看第八节「内在逻辑」。迁移与否取决于个人取舍，与本文结论无关。
+
 | 可迁移项 | 落到本库的做法 | 依据 |
 | --- | --- | --- |
 | **日期索引页** | 抄 `Daily.base` 的 or 五条（把 base 建成独立文件、日记/日期笔记里 `![[Daily.base]]`），比烘焙方案少维护 | 范式 C |
@@ -206,6 +208,20 @@ views:
 - 零社区插件：所有能力来自核心 Bases + Templates + Daily notes + zk-prefixer，因此**没有** Dataview/Templater 相关机制可参考。
 - 无脚本、无自动化、无 git 工作流文件（`.gitignore` 只忽略 Obsidian 缓存类）。
 - 未见 ` ```base ` 代码块用法，故「代码块形态是否支持 `formulas:`/`groupBy:`」在本仓库**仍无证据**（沿用上一轮的待实测项）。
+
+## 八、内在逻辑（原理层，与任何具体 vault 无关）
+
+把前面所有取证压成一句话：**在这套库里 `base` 是函数、`this` 是入参、宿主页是调用点、模板是宿主页的构造器。** 支撑这句话的五个机制：
+
+1. **分类是图里的节点，不是目录**。一篇电影笔记不靠所在文件夹表达身份，而是声明 `categories: ["[[Movies]]"]`——`Movies` 本身也是一篇笔记。于是「类」有身份、有页面、可被链接、可被反查。
+2. **查询比较的是对象，不是字符串**。`list(genre).contains(this)` 里 `this` 是一个 File 对象，链接属性存的也是解析后的 File。所以类页改标题自动跟随、可挂 aliases，且**类页叫什么与查询逻辑无关**——这是它比「按标签名匹配字符串」强的根因。
+3. **一个 base 不是报表，是一组视角**。`Movies.base` 九个视图（All/To-watch/Favorites/Last seen/Actor/Genre/Director/Soundtrack/Theater）共用同一份顶层 filter，每个视图只换「从哪个对象的立场看」。**数据一份，入口多个**，加一类视角不新增任何文件。
+4. **模板只负责两件事：钉住关系 + 指一个视角**。18 个嵌 base 的模板里没有一个含数据：`Author Template.md` 写 `categories: "[[People]]"` + `type: ["[[Authors]]"]`（钉关系），再 `![[Books.base#Author]]`（选视角）。插完改名，这篇就自动成为一张活的主页。
+5. **写入侧钉一次，读取侧永不维护**。日期在创建时用 `{{date}}` 烘焙进 frontmatter、属性类型由 `types.json` 钉死；此后所有清单都是查询结果。全库**没有任何一张手工维护的目录页**——`Categories/*.md` 看起来像目录，实际只有一行嵌入。README 说的 "bottom-up" 就是这个意思：不先设计分类树，先让对象声明归属，视图自然长出来。
+
+由此得到三条可检验的设计性质：① 删掉任何一篇类页，只丢视角，不丢数据；② 新增一类归属，只改文档的一个属性，不改任何查询；③ 同一篇笔记可以同时出现在任意多个视图里，无需复制。
+
+代价也清楚：Bases 公式无跨行 join（`Related.base` 只能用 `list(this.file.links).filter(list(file.links).containsAny(value))` 近似求交集）；`this` 只在嵌入态有意义，直接打开 base 时锚点会漂；`filters` 每次扫全库（无 `from` 收窄）；`file.backlinks`/`file.properties` 不自动刷新。
 
 ## 联动
 
