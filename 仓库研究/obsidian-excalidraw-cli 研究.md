@@ -55,6 +55,7 @@ Agent → 本地终端 → Obsidian CLI → Excalidraw 插件 → 可编辑的 v
 2. `schema action=create` 在本机 shell 里返回空（exit 0），`api` 反而有完整 EA 签名 → 元素骨架字段靠**实测**而非 schema。
 3. `rm` 删掉绘图 md 后，插件内存可能仍缓存 → `create` 报 `ALREADY_EXISTS`。换新 `requestId` 重试（文件确实已不在盘上时）。
 4. `read` 的 `limit` 上限 200（400 报 "outside permitted range"）；默认每页 50，读全量要翻页或调高到 200。
+5. `create` **从不覆盖**已有路径。反复迭代时即使 `rm` 掉了 md，插件内存可能仍缓存旧引用 → 仍报 `ALREADY_EXISTS`（盘上确已无此文件）。解法：直接换全新文件名（如 `-v2` 后缀）绕开缓存，别反复重启 Obsidian。
 
 ## 五、元素骨架：create 接受 / 拒绝的字段（实测）
 
@@ -73,34 +74,44 @@ Agent → 本地终端 → Obsidian CLI → Excalidraw 插件 → 可编辑的 v
 
 ## 六、SVG→Excalidraw 文本对齐陷阱（本次核心）
 
-**现象**：居中的长中文标题（如"Windows 应用（用户态 · Ring 3）"）整体**向左偏移约半个宽度**（送入中心 550 → 实际中心 433），短文本（宽仅几 px 的"↓"）几乎准。
+**现象**：居中长中文标题（如"Windows 应用（用户态 · Ring 3）"）整块**向左偏移约半个宽度**（送入中心 550 → 实际中心 433）；**左侧说明列**（应右对齐、落在方块外的灰色小字）反而**向右伸进层级方块被遮挡**。
 
-**根因链**（读回 `read detail=elements` 实测坐实）：
-- SVG 用 `text-anchor=middle`，x 是**中心**。
-- Excalidraw 语义：`textAlign=left` 时 x 是**左边缘**，`center` 时 x 是**中心**，`right` 时 x 是右边缘。
-- 但 **create 收下 `textAlign:center` 后渲染并不套用**，把 x 当**左边缘**画 → 文本右移/错位。若再按"左边缘"预处理 x，就双重偏移，偏差正好 = 半个文本宽度。
+**根因**（两次实测，一次误判一次坐实）：
+- Excalidraw 文本锚点语义：`textAlign=left` 时 x=**左边缘**，`center` 时 x=**中心**，`right` 时 x=**右边缘**。create **会**套用 textAlign 并按实测字宽重排文本框（用三条 `left/center/right` 探针 + 回读坐标坐实，见下）。
+- SVG 的 `text-anchor=middle`（x=中心）与 Excalidraw `textAlign=center` 语义一致；`end` ↔ `right`、`start` ↔ `left`。**把 anchor 原样映射到 textAlign、x 原样送入**即可，任何"预转左边缘"都是画蛇添足（我第一版就因此双重偏移）。
+- **左侧说明列的真坑**：这些文字的 `text-anchor="end"` 写在**父 `<g>` 上**（`<g ... text-anchor="end">`），子 `<text>` 自身不带该属性。转换器只读 text 自身属性 → 整组回退成左对齐，从 x=138 向右伸进方块被遮。**必须让 walk 向下继承** `fill` / `text-anchor` / `font-size` / `font-weight`。
 
-**正解**：所有文本按 `textAlign=left` 输出，左边缘由转换器**自算** `x = 中心 − 半宽`。即使字宽估算有小误差（±几 px），也不会出现整块偏移。
+**textAlign 三探针实测**（create 后回读）：
 
-**字宽校准**（用 `read` 回读 Excalidraw 实测 width 反推，fontFamily=2 / Helvetica）：
+| 送入 | 回读 | 语义 |
+|---|---|---|
+| left, x=100 | x=100 | x=左边缘 |
+| center, x=300 | x=274.8, w=50.3 | 中心=300 |
+| right, x=500 | x=441.1, w=58.9 | 右边缘=500 |
+
+**正解**：
+1. 所有文本 `textAlign` = `{middle→center, end→right, start→left}`，**x 原样送入**，让 Excalidraw 自己排。
+2. walk 向下传递继承属性（尤其父 `<g>` 的 `text-anchor`），否则成组文字对齐会丢。
+
+**字宽校准**（`read` 回读实测 width 反推，fontFamily=2 / Helvetica，仅用于 width/height 占位与 bbox 算术）：
 - CJK 每字 ≈ **1.0×fs**（fs=26 的 16 字 = 416px，完全吻合）
-- 拉丁字符 ≈ 0.52×fs
-- 空格 ≈ 0.25×fs
-- 高度 lh ≈ 1.45×fs；baseline→top 需 `y −= fs`
+- 拉丁 ≈ 0.52×fs；空格 ≈ 0.25×fs
+- lh ≈ 1.45×fs；baseline→top 需 `y −= fs`
 
-**复核方法**：不要只信"导出成功"。用 `read detail=elements limit=200` 回读**实际落盘坐标**，对每条居中文本算 `x + width/2` 与所属方块中心对比（偏差 <10px 记 OK）。vision 可作辅助但会幻觉（把"外存"读成"显存"），且限流 429，**不可当精确判据**。
+**复核方法**：不要只信"导出成功"。用 `read detail=elements limit=200` 回读**实际落盘坐标**：居中文本算 `x+width/2` 对比方块中心；右对齐文本算 `x+width` 是否落到目标边界（如 138）、且文字区间落在预期区域（方块外而非压在方块里）。vision 可作辅助但会幻觉（把"外存"读成"显存"）、限流 429，**不可当精确判据**。
 
 ## 七、实测结果
 
-- 解析 `system-layers.svg`：58 rect / 160 text / 33 线条（含两个嵌套 `<svg>` 各带 viewBox 缩放、若干 `<path>` 折线 M/L/V/H、marker 箭头）。
-- 转换器 `svg2excalidraw.py`（纯标准库，含仿射 tfstack 处理嵌套 svg 的 viewBox 平移缩放）产出 **259 元素**（42 arrow / 160 text / 57 rect）。
+- 解析 `system-layers.svg`：58 rect / 160 text / 33 线条（含两个嵌套 `<svg>` 各带 viewBox 缩放、若干 `<path>` 折线 M/L/V/H、marker 箭头、写在父 `<g>` 上的继承 `text-anchor`）。
+- 转换器 `svg2excalidraw.py`（纯标准库，含仿射 tfstack 处理嵌套 svg 的 viewBox 平移缩放 + 继承属性向下传递）产出 **259 元素**（42 arrow / 160 text / 57 rect）。
 - `create` 一次落盘 259 元素 → `export` 1690×1547 PNG。
-- 回读复核：8 层标题、内核 5 子块（进程/内存/IO/网络/安全，偏差 0~1px）、ISA 展开、底部三栏对比全部居中正确。
+- 回读复核：8 层标题与内核 5 子块（进程/内存/IO/网络/安全）居中 OK；**左侧 8 条说明列 `textAlign=right`、右边缘精确锚在 138、文字落在 x=25~72 方块外**，不再被遮挡。
 
 ## 八、成果文件
 
 - 转换器：[excalidraw/svg2excalidraw.py](./excalidraw/svg2excalidraw.py)
-- test 库成品：`Excalidraw/system-layers.excalidraw.md`（可编辑矢量）+ `Excalidraw/system-layers.png`（预览）
+- test 库成品：`Excalidraw/system-layers-v2.excalidraw.md`（可编辑矢量）+ `Excalidraw/system-layers.png`（预览）
+  - 注：中途多次重建因"create 不覆盖 + 插件内存缓存"不得不换 `-v2` 后缀路径，见下节坑 3。
 
 ## 九、相关
 

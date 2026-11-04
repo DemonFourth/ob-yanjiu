@@ -52,17 +52,13 @@ class Conv:
         lh = fs_eff * 1.45
         h = lh * len(lines)
         ty = Y - fs_eff  # baseline -> top
-        # create 命令不套用 textAlign，统一按左对齐输出，左边缘由我们自算
-        if anchor == "middle":
-            tx = X - w / 2
-        elif anchor == "end":
-            tx = X - w
-        else:
-            tx = X
+        # 实测：create 会套用 textAlign 并按锚点排文本框（left→x左边缘 / center→x中心 / right→x右边缘）
+        # 故把 SVG 的 text-anchor 原样映射到 textAlign，x 原样送入，由 Excalidraw 自行排布
+        align = {"middle": "center", "end": "right"}.get(anchor, "left")
         self.elems.append({
             "id": self.id("t"),
             "type": "text",
-            "x": round(tx, 1),
+            "x": round(X, 1),
             "y": round(ty, 1),
             "width": round(w, 1),
             "height": round(h, 1),
@@ -70,6 +66,7 @@ class Conv:
             "fontSize": round(fs_eff, 1),
             "strokeColor": color,
             "fontFamily": 2,
+            "textAlign": align,
         })
 
     def add_rect(self, x, y, w, h, fill, stroke, rx, dashed, sw, tfstack):
@@ -152,7 +149,8 @@ class Conv:
         return segs
 
 
-def walk(el, conv, tfstack):
+def walk(el, conv, tfstack, inh=None):
+    inh = inh or {}
     t = tag(el)
     if t == "svg":
         vb = el.get("viewBox")
@@ -168,10 +166,16 @@ def walk(el, conv, tfstack):
     if t == "g":
         # inherit group stroke etc not needed for this svg (g has no direct draw)
         pass
+    inherit = {
+        "fill": el.get("fill", inh.get("fill")),
+        "text-anchor": el.get("text-anchor", inh.get("text-anchor")),
+        "font-size": el.get("font-size", inh.get("font-size")),
+        "font-weight": el.get("font-weight", inh.get("font-weight")),
+    }
     if t == "rect":
         x = float(el.get("x", 0)); y = float(el.get("y", 0))
         w = float(el.get("width", 0)); h = float(el.get("height", 0))
-        fill = parse_color(el.get("fill"))
+        fill = parse_color(el.get("fill", inh.get("fill")))
         stroke = parse_color(el.get("stroke"))
         rx = float(el.get("rx", 0) or 0)
         dashed = bool(el.get("stroke-dasharray"))
@@ -183,10 +187,10 @@ def walk(el, conv, tfstack):
         txt = "".join(el.itertext()).strip()
         if txt:
             x = float(el.get("x", 0)); y = float(el.get("y", 0))
-            fs = float(el.get("font-size", el.get("fsize", 12)) or 12)
-            color = parse_color(el.get("fill")) or "#1f2937"
-            anchor = el.get("text-anchor", "start")
-            fw = el.get("font-weight", "400")
+            fs = float(el.get("font-size", inherit.get("font-size") or 12) or 12)
+            color = parse_color(el.get("fill", inherit.get("fill"))) or "#1f2937"
+            anchor = inherit.get("text-anchor") or "start"
+            fw = inherit.get("font-weight") or "400"
             bold = fw in ("700", "600", "bold")
             conv.add_text(x, y, txt, fs, color, anchor, tfstack, bold)
     elif t == "line":
@@ -205,7 +209,7 @@ def walk(el, conv, tfstack):
         for p1, p2 in conv.parse_path_mvl(d):
             conv.add_seg(p1[0], p1[1], p2[0], p2[1], stroke, sw, False, False, False, tfstack)
     for child in el:
-        walk(child, conv, tfstack)
+        walk(child, conv, tfstack, inherit)
 
 
 def main(src, dst):
@@ -215,7 +219,7 @@ def main(src, dst):
     walk(root, conv, [])
     req = {
         "apiVersion": 1,
-        "requestId": "syslayers-5",
+        "requestId": "syslayers-9",
         "path": "Excalidraw/system-layers.excalidraw.md",
         "elements": conv.elems,
     }
