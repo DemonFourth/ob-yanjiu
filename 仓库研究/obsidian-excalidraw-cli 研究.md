@@ -1,0 +1,109 @@
+---
+名称: obsidian-excalidraw-cli 研究
+仓库: https://github.com/zsviczian/obsidian-excalidraw-cli
+版本: 配套 Excalidraw 插件 ≥ 2.29.1（本机 test 库实测 2.29.1，ready）
+用途: 通过 Obsidian 原生 CLI 控制运行中的 Excalidraw 插件，创建/编辑/导出可编辑矢量绘图
+日期: 2026-11-04
+---
+
+# obsidian-excalidraw-cli 研究
+
+## 一、它是什么
+
+**不是** SVG 导入器、渲染器或场景序列化器。它是一个 **agent kit**：通过 Obsidian CLI 驱动**已安装的 Excalidraw 插件**，逐个创建元素来绘图。数据流：
+
+```
+Agent → 本地终端 → Obsidian CLI → Excalidraw 插件 → 可编辑的 vault 绘图
+```
+
+绘图构建、版本检查、持久化、导出**全由插件负责**；仓库只提供"发现+控制"。
+
+**关键结论**：CLI **没有 SVG 导入命令**。EA 运行时有 `importSVG()`，但那是脚本通道（`:script` + trusted），CLI 里用不了。要"在 Excalidraw 里画出某个 SVG"，两条路：
+- **原生重建**（本次采用）：解析 SVG 的 rect/text/line，翻译成 Excalidraw 元素骨架，经 `create` 建图 → 得到**可编辑矢量**。
+- 图片嵌入：把 SVG/PNG 作为 image 元素插入 → 保真但不可编辑。
+
+## 二、前提与环境
+
+- 必须在**运行 Obsidian 的那台机器**的终端调用；开启 `Settings → General → Command line interface`，并启用 Excalidraw 插件。
+- 插件 **≥ 2.29.1**；用 `:status` 的 `data.version` 校验（`doctor` 的 ready 标志**不**校验版本）。
+- Node 20+ 仅用于仓库 helper，无 npm 依赖。
+- 本机实测：`vault=test`，`obsidian-excalidraw-plugin:status` → `ready:true, nativeCLI:true, version:2.29.1`。
+
+## 三、命令集（实测）
+
+| 命令 | 作用 | 写入 |
+|---|---|---|
+| `help` / `status` | 发现/就绪 | 否 |
+| `schema action=<cmd>` | 某命令字段与副作用 | 否 |
+| `api surface=ea|lib` | EA 方法签名 / 库参考 | 否 |
+| `list` / `read` | 列出/读取绘图 | 否 |
+| `open` | 显式打开视图（可能跑绘图脚本） | 否 |
+| `create` | 用骨架建**新**图，从不覆盖 | 是 |
+| `apply` | 对 live revision 做一次有界编辑 | 是 |
+| `export` | 导出 .png/.svg 到指定 vault 路径 | 是 |
+| `script` / `icons` / `skill` / `result` | 跑可信脚本 / Lucide 图标 / 离线指令 / 找回回执 | 视情况 |
+
+`input="<vault相对json文件>"` 走大请求（**必须带 `apiVersion:1`**）；`json='<小json>'` 走内联。每次写都要唯一 `requestId`（同效请求 15 分钟内重放取回执）。
+
+## 四、Windows 本机踩坑（重要）
+
+1. **输出捕获必须用 console launcher `Obsidian.com`**（README 也点名 Windows 用它）。`obsidian.exe` 在 Git Bash 里跑 `create`/`schema` 会 exit 127、无输出，读命令（help/status/list/api）却正常。
+   ```bash
+   CLI="/c/Users/28050050/AppData/Local/Programs/Obsidian/Obsidian.com"
+   "$CLI" vault="test" obsidian-excalidraw-plugin:create input="Excalidraw/x.json"
+   ```
+2. `schema action=create` 在本机 shell 里返回空（exit 0），`api` 反而有完整 EA 签名 → 元素骨架字段靠**实测**而非 schema。
+3. `rm` 删掉绘图 md 后，插件内存可能仍缓存 → `create` 报 `ALREADY_EXISTS`。换新 `requestId` 重试（文件确实已不在盘上时）。
+4. `read` 的 `limit` 上限 200（400 报 "outside permitted range"）；默认每页 50，读全量要翻页或调高到 200。
+
+## 五、元素骨架：create 接受 / 拒绝的字段（实测）
+
+**接受**（rectangle / text / arrow / line）：
+- 通用：`id`（本地标签，返回 `idMap` 映射到真实 ID）、`x`、`y`、`width`、`height`、`type`
+- 颜色/描边：`strokeColor`、`backgroundColor`、`strokeWidth`、`strokeStyle`（`dashed` 等）、`fillStyle`（`solid`）
+- 箭头/线：`points`（相对 x/y 的 [[dx,dy],...]）、`startArrowhead`/`endArrowhead`（取值 `arrow`，无箭头用 **`null`**，不是 `"none"`）
+- 文本：`text`、`fontSize`、`fontFamily`；rectangle 的 `label: { text }` 会自动创建一个绑定文本
+
+**拒绝**（会报 `Unsupported field; use a trusted EA script for advanced relationships or metadata`）：
+- `label.strokeColor` 等嵌套标签样式 → 走 `apply`
+- 文本 `fontWeight` → create 不接受，删掉
+- 文本 `textAlign` → create **会收下但渲染时不套用**（见第六节，别依赖）
+
+`create` 从不覆盖已有路径；`apply` 才能改。高级样式/关系/元数据一律 `apply` 或 `:script`。
+
+## 六、SVG→Excalidraw 文本对齐陷阱（本次核心）
+
+**现象**：居中的长中文标题（如"Windows 应用（用户态 · Ring 3）"）整体**向左偏移约半个宽度**（送入中心 550 → 实际中心 433），短文本（宽仅几 px 的"↓"）几乎准。
+
+**根因链**（读回 `read detail=elements` 实测坐实）：
+- SVG 用 `text-anchor=middle`，x 是**中心**。
+- Excalidraw 语义：`textAlign=left` 时 x 是**左边缘**，`center` 时 x 是**中心**，`right` 时 x 是右边缘。
+- 但 **create 收下 `textAlign:center` 后渲染并不套用**，把 x 当**左边缘**画 → 文本右移/错位。若再按"左边缘"预处理 x，就双重偏移，偏差正好 = 半个文本宽度。
+
+**正解**：所有文本按 `textAlign=left` 输出，左边缘由转换器**自算** `x = 中心 − 半宽`。即使字宽估算有小误差（±几 px），也不会出现整块偏移。
+
+**字宽校准**（用 `read` 回读 Excalidraw 实测 width 反推，fontFamily=2 / Helvetica）：
+- CJK 每字 ≈ **1.0×fs**（fs=26 的 16 字 = 416px，完全吻合）
+- 拉丁字符 ≈ 0.52×fs
+- 空格 ≈ 0.25×fs
+- 高度 lh ≈ 1.45×fs；baseline→top 需 `y −= fs`
+
+**复核方法**：不要只信"导出成功"。用 `read detail=elements limit=200` 回读**实际落盘坐标**，对每条居中文本算 `x + width/2` 与所属方块中心对比（偏差 <10px 记 OK）。vision 可作辅助但会幻觉（把"外存"读成"显存"），且限流 429，**不可当精确判据**。
+
+## 七、实测结果
+
+- 解析 `system-layers.svg`：58 rect / 160 text / 33 线条（含两个嵌套 `<svg>` 各带 viewBox 缩放、若干 `<path>` 折线 M/L/V/H、marker 箭头）。
+- 转换器 `svg2excalidraw.py`（纯标准库，含仿射 tfstack 处理嵌套 svg 的 viewBox 平移缩放）产出 **259 元素**（42 arrow / 160 text / 57 rect）。
+- `create` 一次落盘 259 元素 → `export` 1690×1547 PNG。
+- 回读复核：8 层标题、内核 5 子块（进程/内存/IO/网络/安全，偏差 0~1px）、ISA 展开、底部三栏对比全部居中正确。
+
+## 八、成果文件
+
+- 转换器：[excalidraw/svg2excalidraw.py](./excalidraw/svg2excalidraw.py)
+- test 库成品：`Excalidraw/system-layers.excalidraw.md`（可编辑矢量）+ `Excalidraw/system-layers.png`（预览）
+
+## 九、相关
+
+- ExcaliBrain（同作者前代）→ [插件研究/ExcaliBrain.md](../插件研究/ExcaliBrain.md)
+- Excalidraw 插件 → [插件研究/Excalidraw.md](../插件研究/Excalidraw.md)
+- 本仓库为 agent kit，与上游 `github.com/excalidraw/cli`（Excalidraw+ 客户端/本地渲染器）**无关**。
