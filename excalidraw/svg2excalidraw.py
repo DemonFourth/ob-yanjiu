@@ -120,12 +120,53 @@ class Conv:
             ],
             "strokeColor": color,
             "strokeWidth": max(1.0, round(sw * scale, 1)),
-            "startArrowhead": "arrow" if head_s else None,
-            "endArrowhead": "arrow" if head_e else None,
+            # Excalidraw 原生 arrowhead 只有空心大菱形/横杠，比 SVG 实心小三角 marker 显大；
+            # 改为线本身不带原生箭头，箭头头另用实心三角线段自绘（见下方 marker_tris）。
+            "startArrowhead": None,
+            "endArrowhead": None,
         }
         if dashed:
             e["strokeStyle"] = "dashed"
         self.elems.append(e)
+        self.marker_tris(P1, P2, head_s, head_e, color, scale)
+
+    def marker_tris(self, P1, P2, head_s, head_e, color, scale):
+        """按 SVG marker 尺寸（头宽~9px、高~9px，实心三角）在端点自绘箭头头。"""
+        import math
+        L = 9.0 * scale
+        Wd = 9.0 * scale
+        dx, dy = P2[0] - P1[0], P2[1] - P1[1]
+        dist = math.hypot(dx, dy)
+        if dist < 1e-6:
+            return
+        ux, uy = dx / dist, dy / dist   # 单位方向向量 P1->P2
+        px, py = -uy, ux                # 垂直向量
+        def tri(tip, u):
+            base = (tip[0] - u[0] * L, tip[1] - u[1] * L)
+            b1 = (base[0] + px * Wd / 2, base[1] + py * Wd / 2)
+            b2 = (base[0] - px * Wd / 2, base[1] - py * Wd / 2)
+            # Excalidraw 只填充闭合多边形；开放折线只画轮廓不填色。
+            # 用 [b1, b2, tip, b1]（首尾闭合）+ strokeWidth=0 得到实心小三角。
+            pts = [b1, b2, tip, b1]
+            minx = min(p[0] for p in pts); miny = min(p[1] for p in pts)
+            maxx = max(p[0] for p in pts); maxy = max(p[1] for p in pts)
+            self.elems.append({
+                "id": self.id("m"),
+                "type": "line",
+                "x": round(minx, 1),
+                "y": round(miny, 1),
+                "width": round(maxx - minx, 1),
+                "height": round(maxy - miny, 1),
+                "points": [[round(p[0] - minx, 1), round(p[1] - miny, 1)] for p in pts],
+                "strokeColor": color,
+                "backgroundColor": color,
+                "fillStyle": "solid",
+                "strokeWidth": 0,
+            })
+        if head_e:
+            tri(P2, (ux, uy))
+        if head_s:
+            tri(P1, (-ux, -uy))
 
     def parse_path_mvl(self, d):
         toks = re.findall(r"[MLVH]|-?\d+(?:\.\d+)?", d)
@@ -171,6 +212,10 @@ def walk(el, conv, tfstack, inh=None):
         "text-anchor": el.get("text-anchor", inh.get("text-anchor")),
         "font-size": el.get("font-size", inh.get("font-size")),
         "font-weight": el.get("font-weight", inh.get("font-weight")),
+        # 线条颜色/粗细/虚线常写在父 <g> 上，子 line 自身不带 → 须继承，否则整组箭头回退默认色
+        "stroke": el.get("stroke", inh.get("stroke")),
+        "stroke-width": el.get("stroke-width", inh.get("stroke-width")),
+        "stroke-dasharray": el.get("stroke-dasharray", inh.get("stroke-dasharray")),
     }
     if t == "rect":
         x = float(el.get("x", 0)); y = float(el.get("y", 0))
@@ -196,19 +241,30 @@ def walk(el, conv, tfstack, inh=None):
     elif t == "line":
         x1 = float(el.get("x1")); y1 = float(el.get("y1"))
         x2 = float(el.get("x2")); y2 = float(el.get("y2"))
-        stroke = parse_color(el.get("stroke")) or "#2f3742"
-        sw = float(el.get("stroke-width", 1.5) or 1.5)
-        dashed = bool(el.get("stroke-dasharray"))
+        stroke = parse_color(el.get("stroke", inherit.get("stroke"))) or "#2f3742"
+        sw = float(el.get("stroke-width", inherit.get("stroke-width") or 1.5) or 1.5)
+        dashed = bool(el.get("stroke-dasharray", inherit.get("stroke-dasharray")))
         ms = el.get("marker-start")
         me = el.get("marker-end")
         conv.add_seg(x1, y1, x2, y2, stroke, sw, dashed, bool(ms), bool(me), tfstack)
     elif t == "path":
         d = el.get("d", "")
-        stroke = parse_color(el.get("stroke")) or "#2f3742"
-        sw = float(el.get("stroke-width", 1.5) or 1.5)
-        for p1, p2 in conv.parse_path_mvl(d):
-            conv.add_seg(p1[0], p1[1], p2[0], p2[1], stroke, sw, False, False, False, tfstack)
+        stroke = parse_color(el.get("stroke", inherit.get("stroke"))) or "#2f3742"
+        sw = float(el.get("stroke-width", inherit.get("stroke-width") or 1.5) or 1.5)
+        dashed = bool(el.get("stroke-dasharray", inherit.get("stroke-dasharray")))
+        ms = bool(el.get("marker-start"))
+        me = bool(el.get("marker-end"))
+        segs = conv.parse_path_mvl(d)
+        for i, (p1, p2) in enumerate(segs):
+            h_s = ms if i == 0 else False
+            h_e = me if i == len(segs) - 1 else False
+            conv.add_seg(p1[0], p1[1], p2[0], p2[1], stroke, sw, dashed, h_s, h_e, tfstack)
     for child in el:
+        ctag = tag(child)
+        # defs/marker 是箭头形状"定义"（如 M0,0 L9,4.5 L0,9），非真实连线；
+        # walk 若不跳过，会把它们当成线画在 (0,0) 附近 → 又大又突兀的假箭头。
+        if ctag in ("defs", "marker"):
+            continue
         walk(child, conv, tfstack, inherit)
 
 

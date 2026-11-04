@@ -135,13 +135,32 @@ trusted script **是纯 JS 体**，不能包在 markdown ```js 代码块里（�
 - 官方版赢在：曲线/复合填充/仿射变换等由插件转换器处理，保真略高；但彩块成了 `line` 路径、不是原生可拖拽矩形，且官方文档明说仍是"近似"（字体/复杂布局有差）。
 - 结论：要**最高保真**用官方 importSVG 路由；要**语义化原生图元**（矩形/箭头可直接拖拽编辑）用手写解析器。
 
+## 七之三、箭头（arrowhead）专章：为何"箭头异常放大"与自绘实心三角（v8 定稿）
+
+现象：底层「硬件 5 部件」区域 17 条带 marker 的连线，`create` 画出的箭头头**又宽又空、异常放大**，且彩色 marker（橙/紫/棕/青）一度整组缺失或跑位。
+
+根因链（逐条实测）：
+1. **原生箭头头 = 空心宽菱形**：Excalidraw `startArrowhead/endArrowhead` 只支持 `"arrow"` / `"bar"` / `null` 三值（schema 如此，无 `"triangle"` / `"dot"` / `"sharp"`）。原生 `"arrow"` 渲染成**空心宽菱形**，与 SVG `<marker>` 的**固定尺寸实心三角**形状、尺寸都不同。
+2. **箭头头大小正比 strokeWidth**：SVG `<marker>` 头是固定尺寸、不随线粗变；而 Excalidraw 原生头会随 `strokeWidth` 放大。底部继承父 `<g>` 粗线宽（2.1/2.4/2.6）→ 带箭头线的头被异常放大。单纯把带箭头线锁 `strokeWidth=1.0`（v4/v6 试过）**只能缩小、不能改变形状**，仍是空心菱形，治标不治本。
+3. **彩色 marker 缺失**：marker 颜色（`mO/mD/mP/mI/mX`）常写在父 `<g stroke=...>` 上，`walk` 不向下继承 stroke 就整组回退默认深色；`<defs>/<marker>` 里的 `M0,0 L9,4.5 L0,9` 是**箭头形状定义**、非真实连线，`walk` 若不跳过会把它们当线画在 (0,0) 附近 → 出现"又大又突兀的假箭头"。
+
+**v8 定稿解法 = 自己画实心三角，弃用原生箭头头**：
+- 连线本体 `startArrowhead/endArrowhead = null`，只画线。
+- 另发一个独立图元模拟 marker：闭合 3 点多边形 `[b1, b2, tip, b1]`（首尾重复点**必须闭合才填充**，开放折线 `fillStyle` 不生效）+ `strokeWidth=0` + `backgroundColor=color` + `fillStyle="solid"`。
+- 三角尺寸按 SVG marker 语义固定 `L=W=9×scale`（scale 为 tfstack 累乘），不随线宽放大——这才对齐 `<marker>` 的"固定头"。
+- `marker_tris(P1,P2,head_s,head_e,...)` 按线段单位向量 `u` 与法向 `p` 求底边两点 `base±p·W/2`，`tip=端点`；`endArrowhead` 朝 `+u`、`startArrowhead` 朝 `-u`。
+
+**可复用经验**：SVG `<marker>` → Excalidraw 一律**自绘实心闭合三角**，别指望原生 arrowhead；同时 `walk` 必须 ①跳过 `defs/marker` ②向下继承 `stroke/stroke-width/stroke-dasharray/fill/text-anchor/font-size/font-weight`（后五项写在父 `<g>` 上极常见）。
+
+v8 成品：274 元素（160 text / 57 rect / 30 arrow / **27 triangle marker**），相似度 97.71%，箭头形状/尺寸/颜色与源 SVG 对齐（用户确认"效果可以了"）。
+
 ## 八、成果文件
 
 - 官方路由脚本：`test/Scripts/import-svg.md`（纯 JS 体，读 `utils.input.svg` → importSVG → addElementsToView）
 - 官方版成品：`test/Excalidraw/system-layers-official.excalidraw.md` + 同名 `.png`（302 元素，相似度 98.48%）
-- 手写版成品：`test/Excalidraw/system-layers-v2.excalidraw.md`（259 元素，相似度 97.71%）+ `Excalidraw/system-layers.png`
-- 转换器：[excalidraw/svg2excalidraw.py](./excalidraw/svg2excalidraw.py)
-  - 注：反复重建遇"create 不覆盖 + 插件内存缓存"报 `ALREADY_EXISTS` 时换新路径名，勿反复删建。
+- **手写定稿版**：`test/Excalidraw/system-layers-v8.excalidraw.md` + 同名 `.png`（274 元素，相似度 97.71%，箭头已对齐）
+- 转换器：[excalidraw/svg2excalidraw.py](./excalidraw/svg2excalidraw.py)（含 `marker_tris` 自绘三角、`defs/marker` 跳过、继承属性下传）
+  - 注：反复重建遇"create 不覆盖 + 插件内存缓存"报 `ALREADY_EXISTS` 时换新路径名，勿反复删建；`view` 会话态失效报 `NOT_FOUND` / 多开报 `AMBIGUOUS_TARGET`（用 `source=disk` 绕）。
 
 ## 九、相关
 
