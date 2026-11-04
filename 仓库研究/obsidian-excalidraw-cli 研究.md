@@ -18,9 +18,9 @@ Agent → 本地终端 → Obsidian CLI → Excalidraw 插件 → 可编辑的 v
 
 绘图构建、版本检查、持久化、导出**全由插件负责**；仓库只提供"发现+控制"。
 
-**关键结论**：CLI **没有 SVG 导入命令**。EA 运行时有 `importSVG()`，但那是脚本通道（`:script` + trusted），CLI 里用不了。要"在 Excalidraw 里画出某个 SVG"，两条路：
-- **原生重建**（本次采用）：解析 SVG 的 rect/text/line，翻译成 Excalidraw 元素骨架，经 `create` 建图 → 得到**可编辑矢量**。
-- 图片嵌入：把 SVG/PNG 作为 image 元素插入 → 保真但不可编辑。
+**关键结论（已修正）**：CLI 命令集本身没有 `import-svg`，**但官方 skill 有 SVG 导入路由**——`docs/svg-import.md` 规定走 **trusted script 调 `ea.importSVG(svgString)`**，把 SVG 交给**插件内置的 svgToExcalidraw 转换器**（PR #3018，2.29.1 起）。我最初只抓 README 正文、没展开到 `docs/svg-import.md`，误判成"只能手写解析器"——这是真遗漏。两条路对比见第七节。
+- **官方路由**：trusted script 调 `importSVG` → 插件转换器 → 可编辑矢量（保真更高）。
+- **手写解析器**：自己解析 SVG 翻译成 `create` 骨架（对齐/曲线/复合填充都要自己扛）。
 
 ## 二、前提与环境
 
@@ -107,11 +107,41 @@ Agent → 本地终端 → Obsidian CLI → Excalidraw 插件 → 可编辑的 v
 - `create` 一次落盘 259 元素 → `export` 1690×1547 PNG。
 - 回读复核：8 层标题与内核 5 子块（进程/内存/IO/网络/安全）居中 OK；**左侧 8 条说明列 `textAlign=right`、右边缘精确锚在 138、文字落在 x=25~72 方块外**，不再被遮挡。
 
+## 七之二、官方 SVG 路由实测（trusted script + importSVG）
+
+**契约链**（均实测）：`ea.importSVG(svgString):boolean` 只把可编辑元素**暂存到 EA 工作台**（不插入/不保存，false=解析失败），随后必须 `await ea.addElementsToView(repositionToCursor?, save?, newElementsOnTop?)` 才落进目标视图。
+
+**执行方式**：把整个请求写成 vault 内 JSON 用 `script input=<file>` 传入（SVG 作 `utils.input.svg` 数据，**绝不内插代码**；命令行内联会超 WinError 206 长度上限）：
+```json
+{"apiVersion":1,"command":"script","requestId":"...","script":"Scripts/import-svg.md",
+ "trusted":true,"path":"Excalidraw/<目标>.excalidraw.md","view":"<open 返回的 viewId>",
+ "args":{"svg":"<整段SVG>"}}
+```
+trusted script **是纯 JS 体**，不能包在 markdown ```js 代码块里（否则一律 `SCRIPT_FAILED`，连 `return 1;` 那样的最小脚本都能过、一包代码块就挂）。
+
+**本机踩坑**：
+1. `view` 是会话态，重载后失效 → 报 `NOT_FOUND view no longer available`，须重新 `open` 取当前 viewId。
+2. 一个绘图被 open 多次会残留多个 view → `export` 报 `AMBIGUOUS_TARGET`，用 `source=disk` 绕开（磁盘态不依赖视图）。
+3. trusted script 非事务：报错/超时不回滚已产生的副作用，须自行 read-back 取证。
+
+**官方 vs 手写 量化对比**（同一 `system-layers.svg`，PIL 归一化到 1690×1547 算 MSE）：
+
+| 版本 | 元素构成 | 与原图相似度 | 备注 |
+|---|---|---|---|
+| 官方 importSVG | 302（rect 2 / **text 160 / line 140**） | **98.48%** | 彩块被转换器转成带填充色的 `line`(路径)元素，非原生 rect |
+| 手写解析器 | 259（rect 57 / text 160 / arrow 42） | 97.71% | 彩块是原生 rect，更"语义化" |
+
+- 两版 text 都是 160 个、且官方版 `textAlign` 分布（center 77 / right 10 / left 12）与手写版（center 84 / right 10 / left 30）接近——**SVG 的 text-anchor 语义都被正确继承**。
+- 官方版赢在：曲线/复合填充/仿射变换等由插件转换器处理，保真略高；但彩块成了 `line` 路径、不是原生可拖拽矩形，且官方文档明说仍是"近似"（字体/复杂布局有差）。
+- 结论：要**最高保真**用官方 importSVG 路由；要**语义化原生图元**（矩形/箭头可直接拖拽编辑）用手写解析器。
+
 ## 八、成果文件
 
+- 官方路由脚本：`test/Scripts/import-svg.md`（纯 JS 体，读 `utils.input.svg` → importSVG → addElementsToView）
+- 官方版成品：`test/Excalidraw/system-layers-official.excalidraw.md` + 同名 `.png`（302 元素，相似度 98.48%）
+- 手写版成品：`test/Excalidraw/system-layers-v2.excalidraw.md`（259 元素，相似度 97.71%）+ `Excalidraw/system-layers.png`
 - 转换器：[excalidraw/svg2excalidraw.py](./excalidraw/svg2excalidraw.py)
-- test 库成品：`Excalidraw/system-layers-v2.excalidraw.md`（可编辑矢量）+ `Excalidraw/system-layers.png`（预览）
-  - 注：中途多次重建因"create 不覆盖 + 插件内存缓存"不得不换 `-v2` 后缀路径，见下节坑 3。
+  - 注：反复重建遇"create 不覆盖 + 插件内存缓存"报 `ALREADY_EXISTS` 时换新路径名，勿反复删建。
 
 ## 九、相关
 
