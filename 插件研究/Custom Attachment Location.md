@@ -91,12 +91,48 @@ var Mz = "{{originalAttachmentFileName}}"   // 空值回退 = 保留原文件名
 
 **注意**：收集改名会连带更新笔记里的 `![[链接]]`（ARDH 已开 `shouldHandleRenames`/`shouldUpdateFileNameAliases`），改完扫一眼文档确认链接未断。
 
+## ⚠️ 踩坑三：笔记改名后图片名被改回 Obsidian 默认名（2026-11-11）
+
+**现象**：图片本来叫 `image-<笔记名>-<时间戳>.png`，把笔记改名后，图片名变回 `Pasted image 2026....png`（即 Obsidian 默认命名）。链接没断，但名字「退化」。
+
+**取证链**（本机 v17.0.0 + ARDH）：
+
+1. ARDH `shouldRenameAttachmentFiles: true` → 笔记改名时逐个附件调用 CAL 的跨插件 API `getAvailablePathForAttachments({ context: "RenameNote", notePathOrFile: 新路径, oldAttachmentPathOrFile: 旧附件, attachmentFileStats: 旧附件.stat, ... })`（ARDH bundle 内 `Ic()`）。
+2. CAL 的 `getGeneratedAttachmentFileBaseName(e)` 按 `actionContext` 选模板：
+
+```js
+switch (e.actionContext) {
+  case "CollectAttachments": n = collectedAttachmentFileName || "{{originalAttachmentFileName}}"; break;
+  case "RenameNote":         n = renamedAttachmentFileName   || "{{originalAttachmentFileName}}"; break;
+  default:                   n = generatedAttachmentFileName;
+}
+```
+
+3. 本机 `renamedAttachmentFileName: ""` → 回退 `{{originalAttachmentFileName}}`。
+4. 关键：`originalAttachmentFileName` **不是「当前名」**，而是 `original-attachment-names.json` 里登记的**原始名**（`Pasted image ...` 或外部截图名）。源码 `resolveOriginalAttachmentFileName()`：`originalAttachmentFileNameParams = getOriginalAttachmentFileNameParams(旧附件文件, ...)`，即从旧文件反查登记表。
+5. 结果：`image-笔记名-时间戳.png` → 改回 `Pasted image 20261102092653.png`；ARDH 同步更新 `![[...]]` 引用，所以不会断链，只是名字被重置。
+
+**已排除的假设**：ARDH 的 `apiVersionRange: "^1.3.0"` 校验的是跨插件 API 版本（CAL 注册时 `apiVersion: "1.3.0"`），不是插件版本，v17.0.0 校验通过，不会 fallback 到 Obsidian 默认命名。
+
+**修法**：填 `renamedAttachmentFileName`，三种可选模板：
+
+| 模板 | 效果 | 适用 |
+|------|------|------|
+| `{{attachmentFileName}}` | 改名时保持当前文件名不动 | 最稳；不追求「名字带笔记名」 |
+| `image-{{noteFileName}}-{{attachmentFileModificationDate:{momentJsFormat:'YYYY-MM-DD_HHmmssSSS',valueWhenUnknown:'now'}}}` | 跟随新笔记名，时间戳沿用原图真实 mtime | 想保留「文件名带笔记名」的现有习惯（推荐） |
+| `image-{{noteFileName}}-{{date:{momentJsFormat:'YYYY-MM-DD_HHmmssSSS'}}}` | 跟随新笔记名，但时间戳被刷新为「改名时刻」 | **不推荐**：同一笔记所有图会被刷成同一时刻，丢失原始时间与排序 |
+
+> 改名上下文能取到旧附件 stat（ARDH 传 `attachmentFileStats: u?.stat`），故 `attachmentFileCreationDate` / `attachmentFileModificationDate` 可用；取不到时默认返回空字符串，必须加 `valueWhenUnknown:'now'` 兜底。
+
+**v17 完整 token 表**（`main.js` 逐个 `super("...")` 实测）：
+`attachmentFileName`、`attachmentFileExtension`、`attachmentFileHash`、`attachmentFileSize`、`attachmentFileCreationDate`、`attachmentFileModificationDate`、`originalAttachmentFileName`、`originalAttachmentFileExtension`、`originalAttachmentFileCreationDate`、`originalAttachmentFileModificationDate`、`noteFileName`、`noteFilePath`、`noteFolderName`、`noteFolderPath`、`noteFileCreationDate`、`noteFileModificationDate`、`date`、`random`、`uuid`、`sequenceNumber`、`prompt`、`frontmatter`、`heading`、`copy`、`generatedAttachmentFileName`、`generatedAttachmentFilePath`。
+
 ## 核心功能
 
 1. **自定义附件路径** — 通过 `{{noteFileName}}` 等 Token 指定附件文件夹路径（需 `shouldFollowObsidianAttachmentLocation` 关闭才生效）
 2. **自定义附件文件名** — 粘贴/拖入文件时按 Token 模板重命名，受 `attachmentRenameMode` 控制
 3. **收集附件** — 将笔记中的附件移动/重命名到对应配置（受 `collectedAttachmentFileName` 控制，空则只移动不改名）
-4. **重命名联动** — 笔记重命名时，自动更新附件文件夹/文件名及 Markdown 引用（由 ARDH 承担）
+4. **重命名联动** — 笔记重命名时，ARDH 调 CAL 生成新附件路径；**附件新名由 `renamedAttachmentFileName` 决定，留空则回退到原始名**（见踩坑三）
 
 ## 关键设置项
 
@@ -155,6 +191,7 @@ var Mz = "{{originalAttachmentFileName}}"   // 空值回退 = 保留原文件名
 3. **收集附件前必填模板**：`collectedAttachmentFileName` 为空时收集只是移动不改名（回退 `{{originalAttachmentFileName}}`，见踩坑二）。
 4. **路径模板生效前提**：`shouldFollowObsidianAttachmentLocation` 关闭才用 `attachmentFolderPath`；本机开启，路径由 Obsidian 设置决定。
 5. **物理文件重命名与引用更新分离**：ARDH 的 `shouldRenameAttachmentFiles`（物理改名）和 `shouldHandleRenames`（引用更新）是两个独立开关，本机均已开。
+5.1 **笔记改名会重算附件名**：`renamedAttachmentFileName` 留空时回退到 `{{originalAttachmentFileName}}`（登记表里的原始名），会把 `image-笔记名-…` 改回 `Pasted image …`（见踩坑三）。要「改名时不动附件名」填 `{{attachmentFileName}}`。
 6. 其他插件可能拦截附件插入，导致该插件设置失效（需排查冲突插件）。建议安装 [Backlink Cache](https://obsidian.md/plugins?id=backlink-cache) 提升反链查找可靠性。
 7. 设置迁移弹窗出现时，**直接点 OK** 保持现有行为，不会丢失设置。
 

@@ -42,7 +42,7 @@ Obsidian-chajian/
 
 ### 插件研究
 
-- [Custom Attachment Location](./插件研究/Custom%20Attachment%20Location.md) — 用 Token 变量（v17 为 `{{}}` 语法）自定义附件路径和文件名，重命名/删除拆分至 Advanced Rename and Delete Handler；含两踩坑：①`Only pasted images` 模式靠 60 秒新鲜度/截图路径判定「刚粘贴」，操作慢就漏改名（修法=改 `All`）；②收集附件 `collectedAttachmentFileName` 为空时回退保留原名，须先填模板再跑 `Collect attachments in current note`
+- [Custom Attachment Location](./插件研究/Custom%20Attachment%20Location.md) — 用 Token 变量（v17 为 `{{}}` 语法）自定义附件路径和文件名，重命名/删除拆分至 Advanced Rename and Delete Handler；含三踩坑：①`Only pasted images` 模式靠 60 秒新鲜度/截图路径判定「刚粘贴」，操作慢就漏改名（修法=改 `All`）；②收集附件 `collectedAttachmentFileName` 为空时回退保留原名，须先填模板再跑 `Collect attachments in current note`；③笔记改名时 `renamedAttachmentFileName` 为空会回退到 `{{originalAttachmentFileName}}`（登记表里的**原始名**），把 `image-笔记名-…` 改回 `Pasted image …`——想改名不动图填 `{{attachmentFileName}}`，想跟随新笔记名且保住原图时间用 `{{attachmentFileModificationDate:{…}}}`
 - [Backlink Cache](./插件研究/Backlink%20Cache.md) — 缓存反向链接计算结果，加速 `getBacklinksForFile()`，对大 Vault 效果显著
 - [Sidebar Highlights](./插件研究/Sidebar%20Highlights.md) — 侧边栏集中管理高亮、评论和任务，支持跨文件搜索、颜色编码、集合组织和自然语言日期
 - [Thino](./插件研究/Thino.md) — 快速捕获 memo/想法，基于日记模式（指定标题下解析/插入），支持单文件/多文件/Canvas 模式自定义保存路径
