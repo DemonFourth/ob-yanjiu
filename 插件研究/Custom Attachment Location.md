@@ -134,6 +134,36 @@ switch (e.actionContext) {
 3. **收集附件** — 将笔记中的附件移动/重命名到对应配置（受 `collectedAttachmentFileName` 控制，空则只移动不改名）
 4. **重命名联动** — 笔记重命名时，ARDH 调 CAL 生成新附件路径；**附件新名由 `renamedAttachmentFileName` 决定，留空则回退到原始名**（见踩坑三）
 
+## v17 设置界面导航（2026-11-11 实测 bundle）
+
+插件**无简体中文语言包**（bundle 里 `"zh"` 只出现在俄文/波斯文/格鲁吉亚文的音译对照表，无 UI 文案），界面为英文。v17 设置页是**二级页面**结构，`collectedAttachmentFileName` / `renamedAttachmentFileName` 不在主页面，这是「找不到设置项」的原因。
+
+主设置页面上的分组入口：
+
+| 主页分组（英文） | 内容 |
+|---|---|
+| Core | `Should follow Obsidian attachment location`、`Location for new attachments`（跟随开启时隐藏）、**`Generated attachment file name`**、`Sidecar extensions`、`Attachment rename mode` 等 |
+| Move/renames | 移动/改名相关 |
+| **Templates by operation** | 7 个操作子页（见下表） |
+| Special characters | 文件名非法字符替换 |
+| Collected attachments | 网络图片下载、超时等（**不含** collected 文件名模板） |
+| Images | JPEG 转换、尺寸等 |
+| Advanced | 高级项 |
+
+`Templates by operation` 子页与设置字段的对应（源码 `$u` 映射表）：
+
+| 子页（英文） | 文件名模板字段 | 文件夹路径字段 |
+|---|---|---|
+| `Pasted screenshot` | `pastedImageAttachmentFileName` | `pastedImageAttachmentFolderPath` |
+| `Pasted file` | `pastedFileAttachmentFileName` | `pastedFileAttachmentFolderPath` |
+| `Dropped file` | `droppedFileAttachmentFileName` | `droppedFileAttachmentFolderPath` |
+| `Other new attachment` | `otherNewAttachmentFileName` | `otherNewAttachmentFolderPath` |
+| **`Collect attachments`** | **`collectedAttachmentFileName`** | `collectedAttachmentFolderPath` |
+| **`Note renamed or moved`** | **`renamedAttachmentFileName`** | 无 |
+| `Rename attachments command` | `manuallyRenamedAttachmentFileName` | 无 |
+
+> 操作子页的文件名模板**留空则回退**：新建附件类（Pasted screenshot / Pasted file / Dropped file / Other）回退全局 `generatedAttachmentFileName`；`Collect attachments` 回退 `{{originalAttachmentFileName}}`（保留原名）；`Note renamed or moved` 同样回退 `{{originalAttachmentFileName}}`（见踩坑三）。
+
 ## 关键设置项
 
 ### CAL 保留的设置项（v17）
