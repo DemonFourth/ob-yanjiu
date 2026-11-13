@@ -264,7 +264,9 @@ Excalidraw 是 Obsidian 中强大的手绘风格图表插件，支持通过脚�
 
 **解法：按路径排除（原生）**
 
-设置 → 文件与链接 → 排除的文件 → 添加 `Excalidraw/Scripts/`（只想排除下载脚本就填更窄的 `Excalidraw/Scripts/Downloaded/`）。
+设置 → 文件与链接 → **忽略文件**（英文界面为 Excluded files；1.15.x 中文包译作「忽略文件」，与 Sync 的「排除的文件夹」不是一回事）→ 添加 `Excalidraw/Scripts/`（只想排除下载脚本就填更窄的 `Excalidraw/Scripts/Downloaded/`）。
+
+**入口识别（1.15.0 中文包原文）**：设置项名「忽略文件」，说明「符合以下条件的文件将被忽略。忽略是指文件将出现在快速切换、链接补全中队列的末尾，以及不在关系图谱和搜索结果中出现。」按钮为「添加排除项…」，输入提示「输入路径或正则表达式，例如 /daily-.*/」。落盘键为 `vault.userIgnoreFilters`（本机 `app.json` 已含 `Excalidraw/Scripts/Downloaded/`）。
 
 **为什么有效（Obsidian 1.15.0 `resources/obsidian.asar` 取证）**
 
