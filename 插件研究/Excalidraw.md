@@ -278,6 +278,7 @@ Excalidraw 是 Obsidian 中强大的手绘风格图表插件，支持通过脚�
 
 - 这些脚本同时退出搜索、关系图、未链接提及与链接建议；脚本本身不受影响——Excalidraw 用 `vault.read()` 直接读文件，不走元数据缓存。
 - 排除后标签面板可能不立即刷新（配置变更只重建过滤缓存，没有主动广播 `finished`）；重启 Obsidian 或等一次索引刷新后消失。
+- **Notebook Navigator 不读这条设置**（其 main.js 无 `userIgnoreFilters`）；若 NN 的「标签」面板仍显示 `#hex`，须在 NN 自己的 vault profile → **Hide folders** 加入 `Downloaded` 或 `/Excalidraw/Scripts/Downloaded`，其标签树由可见文件列表汇总，隐藏目录即消失。
 
 ## 注意事项
 

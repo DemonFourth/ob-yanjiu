@@ -1,6 +1,6 @@
 ﻿# Notebook Navigator 插件研究
 
-> 取证来源：本机已装 dist（`D:\OneDrive\Obsidian\法\.obsidian\plugins\notebook-navigator`，main.js 2.5MB bundle 反向检索）+ data.json 实测。GitHub 本机不可达（curl 实测 000），最新版本号/Changelog 无法确认，全文以本机 3.4.3 为准。
+> 取证来源：本机已装 dist（`D:\OneDrive\Obsidian\法\.obsidian\plugins\notebook-navigator`，main.js 2.5MB bundle 反向检索）+ data.json 实测。GitHub 本机不可达（curl 实测 000），最新版本号/Changelog 无法确认；正文多数结论基于 3.4.3，2026-11-13 已在本机 3.5.1 上复核「隐藏规则与标签树」一节。
 
 ## 基本信息
 
@@ -8,8 +8,8 @@
 |---|---|
 | 名称 | Notebook Navigator |
 | 社区 id | `notebook-navigator` |
-| 本机版本 | 3.4.3（2026-10-15 落盘） |
-| minAppVersion | 1.11.0 |
+| 本机版本 | 3.5.1（2026-11-11 落盘；2026-10-15 曾为 3.4.3） |
+| minAppVersion | 1.13.0 |
 | 作者 | Johan Sanneblad（[johansan/notebook-navigator](https://github.com/johansan/notebook-navigator)） |
 | 平台 | 桌面 + 移动（isDesktopOnly: false） |
 | 定位 | **替代默认文件浏览器**：双栏界面 = 左侧导航（文件夹树/标签/属性）+ 右侧文件列表 |
@@ -56,6 +56,15 @@
 - `syncModes` 逐项声明 40+ 设置是否跨设备同步（synced / 不同步）——面向 Sync/iCloud 等多设备用户
 - 主页 `homepage`：可指定启动文件/periodic note（缺失可自动创建），本机 `source: none`
 
+### 与 Obsidian「忽略文件」的关系（2026-11-13，3.5.1 取证）
+
+- **NN 不读 Obsidian 的排除名单**：main.js 中 `userIgnoreFilters` 出现 0 次。设置 → 文件与链接 → 忽略文件（英文 Excluded files）只影响 Obsidian 原生标签面板/搜索/关系图，NN 的导航、列表、标签树照旧索引。
+- NN 按 vault profile 自带一套隐藏规则（`data.json` 的 `vaultProfiles[].*`）：`hiddenFolders`、`descendantExcludedFolders`、`hiddenTags`、`hiddenFileNames`、`hiddenFileTags`、`hiddenFileProperties`。
+- 设置项名：**Hide folders (vault profile)**、**Hide tags (vault profile)**、**Hide notes with tags (vault profile)**、**Exclude folders from descendants (vault profile)**；支持名称模式 `assets*`、`*_temp` 与路径模式 `/archive`、`/projects/*`，逗号分隔。
+- **隐藏目录会连带清掉标签树**：`ey()` 枚举文件时先用 `Bi()`（hiddenFolders）跳过整个文件夹子树，`mK()` 再用这批可见路径汇总标签树；因此把目录加入 Hide folders 后，该目录笔记的标签会从「标签」面板与文件卡片一起消失，无需逐个隐藏标签。
+- **只隐藏标签不够**：`hideTags` 只过滤标签树节点，文件卡片上的标签 chips 另受 `hiddenFileTags` 控制；且 hex 颜色标签数量多、新增脚本会带来新值，隐藏目录比枚举标签稳。
+- 实证场景：Excalidraw 脚本 `.md` 正文是裸 JS，`#1e1e1e` 等颜色值被当标签。Obsidian 侧加入「忽略文件」后原生标签面板已干净，但 NN 的「标签」面板仍残留；需在 NN 的 Hide folders 加 `Downloaded` 或 `/Excalidraw/Scripts/Downloaded`。
+
 ### 命令（约 35 个，源码逐个提取）
 `open`、`toggle-left-sidebar`、`open-homepage`、`reveal-file`、`open-all-files`、`toggle-descendants/hidden/tag-sort/tags-by-selection/properties-by-selection/compact-mode/pinned-section`、`collapse-expand`、`toggle-dual-pane(-orientation)`、`toggle-calendar`、`open-daily/weekly/monthly/quarterly/yearly-note`、`select-vault-profile`、`new-note(-from-template)`、`move-files`、`merge-notes`、`select-next/previous-file`、`navigate-back/forward`（鼠标侧键映射 `mouseBackForwardAction`）、folder-note 系列 4 个、`delete-files`、`rebuild-cache`、`add-shortcut`、`open-shortcut-N`、`search`、`search-vault`、`restore-default-settings`
 
@@ -82,7 +91,7 @@
 
 ## 注意事项（本机环境）
 
-1. **GitHub 本机不可达（实测 curl 000）** → 中文语言包下载必失败 → **界面实际运行在英语**，且每次启动重试下载；检查更新与版本横幅同样失败（静默）
+1. **GitHub 本机不可达（实测 curl 000）** → 中文语言包下载必失败 → **界面实际运行在英语**，且每次启动重试下载；检查更新与版本横幅同样失败（静默）。**2026-11-13 复核：界面已显示「快捷方式 / 标签」等中文，说明本机 3.5.1 的语言包下载已成功，此条旧结论仅适用于 2026-10 的网络状态。**
 2. 内置日历与 Calendar 社区插件功能重叠（月/周数/高亮/点击创建），可整体替代 Calendar；**但与 Periodic Notes 社区插件无任何集成**——不读取其设置，改用 Navigator 自己的 pattern/模板（见上「日历」节），Periodic Notes 现有配置需手动迁移
 3. `useFrontmatterMetadata: false`（本机默认）——文件图标/颜色用 data.json 字典而非 frontmatter；开启后改读 `icon`/`color`/`background` 属性
 4. 手动排序会**批量写回 frontmatter 数字索引**（弹窗明示条数），对只读约束文件慎用
