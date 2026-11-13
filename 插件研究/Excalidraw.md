@@ -252,6 +252,31 @@ Excalidraw 是 Obsidian 中强大的手绘风格图表插件，支持通过脚�
 2. 改用系统代理：退出 Steam++ 加速 → 注释掉 hosts 里这批 `127.0.0.1` 行 → 启动代理客户端并开启系统代理。注意 Steam++ 开启加速时会回写 hosts，两者不要同时开；本机另存有 `127.0.0.1:10808` 的代理配置但当前未启用、无监听。
 3. 离线兜底：脚本本身是纯 `.md` 文件，手动放入 `Excalidraw/Scripts/Downloaded/` 即可生效；已安装的脚本全部在本机，不联网照常运行。
 
+## 脚本文件中的 `#` 被识别为标签（2026-11-13 取证）
+
+**现象**：`Excalidraw/Scripts/Downloaded/*.md` 里的颜色字面量（`#1e1e1e`、`#ffffff`、`#64748b`…）出现在标签面板。本机实测：`Excalidraw/` 下 28 个 `.md` 中 11 个含 `#hex` 形态，可构成合法标签的有 `#1e1e1e`、`#94a3b8`、`#C9C9C9FF` 等（`#000000`、`#666666` 这种纯数字不构成标签）。
+
+**根因**
+
+1. 脚本 `.md` 的正文就是裸 JS，没有代码块围栏；Obsidian 按 Markdown 正文解析 `#tag`，于是 `"#1e1e1e"` 被当作标签（代码块内不计标签，这是它和普通代码笔记的区别）。
+2. **不能靠给脚本加代码块围栏规避**：Excalidraw 2.29.2 的 `main.js` 中 `compileScript(e){const t=gc(e); return t ? new AsyncFunction("ea","utils",t) : null}`，而 `gc(e)` 只剥文件顶部 YAML frontmatter（正则 `/^---\s*\r?\n[\s\S]*?\r?\n---\s*\r?\n?/`），围栏会原样进 JS 导致语法错误。
+3. 不建议手改脚本里的 `#`：下载/更新会覆盖；虽然 JS 字符串里 `"\#"` 与 `"#"` 等价、CSS 回退值也能解析，但不可维护。
+
+**解法：按路径排除（原生）**
+
+设置 → 文件与链接 → 排除的文件 → 添加 `Excalidraw/Scripts/`（只想排除下载脚本就填更窄的 `Excalidraw/Scripts/Downloaded/`）。
+
+**为什么有效（Obsidian 1.15.0 `resources/obsidian.asar` 取证）**
+
+- 排除项在 `metadataCache.updateUserIgnoreFilters()` 里编译成 `new RegExp("^" + escape(条目), "i")` —— **前缀匹配、不区分大小写**；条目写成 `/正则/` 时按正则处理。
+- 标签面板 `updateTags()` 的数据源是 `metadataCache.getTags()`；`getTags()` 通过 `iterateFileCache()` 遍历，后者对每个路径执行 `if (!Object.hasOwn(fileCache,n) || this.isUserIgnored(n)) continue;` —— 被排除路径整体不参与标签统计。
+- 原生标签面板没有「按标签名排除」的设置，按路径排除是唯一原生闸门。
+
+**副作用与注意点**
+
+- 这些脚本同时退出搜索、关系图、未链接提及与链接建议；脚本本身不受影响——Excalidraw 用 `vault.read()` 直接读文件，不走元数据缓存。
+- 排除后标签面板可能不立即刷新（配置变更只重建过滤缓存，没有主动广播 `finished`）；重启 Obsidian 或等一次索引刷新后消失。
+
 ## 注意事项
 
 1. 部分脚本需要联网（如 Auto Layout）
