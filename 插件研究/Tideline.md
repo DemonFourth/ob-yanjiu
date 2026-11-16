@@ -3,6 +3,7 @@
 > 插件 ID：`tideline`　作者：潮线（GitHub `Qua-Drant`）
 > 仓库：[Qua-Drant/Tideline](https://github.com/Qua-Drant/Tideline)（MIT，2026-11-12 建仓；2026-11-16 查询时 20 stars / 1 fork）
 > 版本：0.9.7（2026-11-12 发布，GitHub 标 `prerelease`）；`minAppVersion: 1.15.0`，`isDesktopOnly: true`；**尚未上架社区插件市场**（README 明写「在上架 Obsidian 社区插件目录之前，可以手动安装」）
+> 本机状态：已手动装入法库 `.obsidian/plugins/tideline/`（2026-11-15，main.js 2,532,692 字节与 v0.9.7 release 资产一致）；本机 Obsidian 1.15.0 满足版本要求；尚未跑完首次起航（法库根目录暂无 `日记/ 任务/ 潮线/` 等目录）
 > 定位：手绘航海风的全页工作台——今日、思索（规划）、任务、项目、复盘、知识库、大脑、AI 指引共八页；数据全部是仓库里的普通 Markdown 笔记
 
 > 取证方式：GitHub 直连不可达，经 `ghproxy.net` 取 README 与 `docs/笔记格式.md`，经 jsDelivr 取全部 121 个文本源文件（`main` 分支，2026-11-16）；下文 `src/…` 均指仓库相对路径。
@@ -108,13 +109,13 @@
 
 | 项 | 结论 |
 | --- | --- |
-| 版本门槛 | manifest 要求 **Obsidian ≥ 1.15.0**（用了 `loadLocalStorage/saveLocalStorage` 等新 API）；本仓库既往记录本机为 1.14.4 → **需先升级 Obsidian 才能装**，此处未验证 1.15.0 的可用性 |
+| 版本门槛 | manifest 要求 **Obsidian ≥ 1.15.0**（用了 `loadLocalStorage/saveLocalStorage` 等新 API）；**本机实测为 1.15.0**（`Obsidian.exe` 的 ProductVersion `1.15.0.0`），已满足。本仓库多处「本机 1.14.4」为旧记录，已过期 |
 | 日记路径 | 插件只认 `日记/YYYY-MM-DD.md`；法库是 `2-Areas/Journal/YYYY/MM/YYYYMMDD_dddd.md`（核心日记统一后的格式）→ **文件名正则对不上，不会被识别**，装它等于另起一套平行日记目录 |
 | 文件夹 | `日记/ 任务/ 项目/ 人物/ 目标/ 想法/ 文献/ 书籍/ 潮线/` 写死，无设置；与 PARA 的 `0-Inbox / 1-Projects / 2-Areas / 3-Resources / 4-Archives` 不重合 |
 | 任务模型 | 任务是**独立笔记 + frontmatter `status`**，不是 Markdown 复选框，也不是 Obsidian Tasks 的 `- [ ] 📅` 语法 → 与 Tasks 插件、日记勾选框、Hearth 等待办入口**不互通** |
 | 链接 | `[[标题]]` 按文件名解析，不看目录；法库同名笔记（如多个「索引」）会撞 |
 | 新人门槛 | 首次打开「首次起航」，可一键装「示例航程」（仅当仓库无任务/日记；示例带 `example` 标签、不计统计，可在设置 › 数据清除） |
-| 试用建议 | 先用空沙盒 vault 或 BRAT/手动装到测试库跑一遍，不要把法库直接交给它扫描（索引会读全库 md，虽然只解析固定前缀路径） |
+| 试用建议 | 已装在法库，可直接跑「首次起航」观察产物；索引只解析固定前缀路径（`kindOf`），不会读/改 PARA 笔记，但会在库根新起 `潮线/` 与对应目录。若只想评估效果，建议另开测试库或装示例航程，确认后再决定是否把真实笔记搬进去 |
 
 ## 注意事项 / 风险
 
@@ -138,7 +139,7 @@
 
 ## 待验证
 
-- Obsidian 1.15.0 的发布时间与本机升级路径（本机记录 1.14.4）
+- 首次起航后的实际产物：v0.9.7 已于 2026-11-15 手动装入法库 `.obsidian/plugins/tideline/`（`data.json` 仅 `{"clock":null}`），但法库根目录尚无 `日记/ 任务/ 潮线/` 等文件夹，说明**尚未跑完首次起航**；起航后会建哪些目录、是否装示例航程待实测
 - 在 PARA 库改造成 `日记/YYYY-MM-DD` 后的实际体验（需用户授权另建测试库）
 - 与 Obsidian Tasks / QuickAdd / Hearth 待办入口共存时是否产生重复笔记
 - 1000/5000 篇沙盒性能（仓库自带测试脚本，未在本机跑）
