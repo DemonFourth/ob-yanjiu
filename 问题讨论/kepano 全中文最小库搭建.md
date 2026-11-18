@@ -18,7 +18,31 @@
 
 **两处同构替换（结构不变，只换关键词）：**
 - 排除规则 `'!file.name.contains("Template")'` → `'!file.name.contains("模板")'`
-- 属性名 `categories`/`genre` → `分类`/`流派`
+- 属性名全量替换，对照表见下。
+
+### ⚠ 中文属性名是「重命名」，不是「自动生效」
+
+本文件的中文属性名，只对**你自己的中文版笔记**成立。示例库（kepano-obsidian）里的真实属性是英文，**把本文的 base 抄进示例库必然全空**——因为没有任何笔记的 frontmatter 叫 `流派`/`创建`。
+
+| kepano 原名 | 本文中文名 | 类型 | 用途 |
+| --- | --- | --- | --- |
+| `categories` | `分类` | multitext | 分类链接 |
+| `genre` | `流派` | multitext | 流派链接 |
+| `director` | `导演` | multitext | 导演链接 |
+| `cast` | `演员` | multitext | 演员链接 |
+| `author` | `作者` | multitext | 作者链接 |
+| `rating` | `评分` | number | 评分（数字比较/排序必须登记） |
+| `last` | `上次` | date | 上次观看/使用（日期必须登记） |
+| `created` | `创建` | date | 创建日（日期必须登记） |
+| `start` | `开始` | date | **事件型笔记**的开始（非日记必备） |
+| `end` | `结束` | date | **事件型笔记**的结束（非日记必备） |
+
+**三条铁律**（缺一条就静默空表）：
+1. base 里出现的每个属性名，必须在**至少一篇笔记的 frontmatter 里真实存在**；
+2. 日期/数字类型的属性，必须在 `types.json` 登记，否则比较/排序不成立；
+3. 查询、写入、模板三处**逐字一致**（`流派` ≠ `流派s` ≠ `流派名`）。
+
+> 缺失属性的行为：该行求值为空、不命中，**不报错**（示例库绝大多数文件没有 `start`/`end`，`Daily.base` 仍正常工作，即间接证据）。所以「属性不存在」的后果是表少几行，不是崩溃。
 
 ---
 
@@ -113,6 +137,8 @@ tags:
 
 **验证（阶段 1 完成标志）**：打开 `对象/科幻.md` 切阅读模式 → 表里出现「银翼杀手」，评分 7 正常排序。
 
+> 1.5 应放在 1.3 之前做（base 里用到 `评分` 排序就先得登记类型）。后续阶段新增 `作者`/`创建`/`开始`/`结束` 时，按阶段 5.3 的完整表追加，**不要漏登记**。
+
 ---
 
 ## 阶段 2：按边分桶
@@ -196,11 +222,35 @@ views:
 | 步骤 | 做什么 |
 | --- | --- |
 | 5.1 | 开核心插件 Daily notes，日记文件夹 `日记/` |
-| 5.2 | `模板/Bases/日记.base`（见下） |
-| 5.3 | `日记/2026-11-02.md`，正文 `![[日记.base]]` |
-| 5.4 | `types.json` 登记 `创建: date` |
+| 5.2 | 给**会被日期索引的笔记**补 `创建` 属性（模板里写 `创建: {{date}}`） |
+| 5.3 | `types.json` 追加 `创建: date`（完整版见下） |
+| 5.4 | `模板/Bases/日记.base`（见下） |
+| 5.5 | `日记/2026-11-02.md`，正文 `![[日记.base]]` |
 
-### 5.2 `模板/Bases/日记.base`
+**前提**：`5.2` 必须真的把 `创建` 写进笔记 frontmatter——只写 base 不写属性，表永远是空的（这是本文上一版的错误：只给了查询，没给数据来源）。
+
+### 5.4 `模板/Bases/日记.base`（最小版，只查 3 条）
+
+```yaml
+filters:
+  or:
+    - file.name.contains(this.file.name)
+    - 创建.toString().contains(this.file.name)
+    - file.links.contains(this.file)
+properties:
+  file.name:
+    displayName: 名称
+  note.创建:
+    displayName: 创建
+views:
+  - type: table
+    name: 当天
+    order:
+      - file.name
+      - 创建
+```
+
+**完整版（与原版 5 条对齐）**——仅当你的库里有「事件型笔记」带 `开始`/`结束` 时才加这两条，否则它们恒为空、白占两行：
 
 ```yaml
 filters:
@@ -210,14 +260,27 @@ filters:
     - 开始.toString().contains(this.file.name)
     - 结束.toString().contains(this.file.name)
     - file.links.contains(this.file)
-properties:
-  file.name:
-    displayName: 名称
-views:
-  - type: table
-    name: 当天
-    order:
-      - file.name
+```
+
+> 原版 `start`/`end` 是**会议/旅行/事件**笔记的起止日，不是日记本身的字段；`Daily.base` 把它们并进同一个 `or`，是为了「这一天发生了什么」。没有事件笔记时，删掉这两条不影响功能。
+
+### 5.3 `types.json`（阶段 1 基础上完整追加）
+
+```json
+{
+  "types": {
+    "分类": "multitext",
+    "流派": "multitext",
+    "导演": "multitext",
+    "演员": "multitext",
+    "作者": "multitext",
+    "评分": "number",
+    "上次": "date",
+    "创建": "date",
+    "开始": "date",
+    "结束": "date"
+  }
+}
 ```
 
 > 日期版与类型版**是同一套机制**：都用 `this` 宿主驱动，区别只在类型靠边匹配、日期靠字符串包含。
@@ -232,6 +295,8 @@ views:
    - 正文 `![[X.base]]` 嵌入 → **X 必须先建**，否则空占位
 3. **中文属性名若在表达式里报解析错**，给整个表达式加引号（如 `- 'list(流派).contains(this)'`）——YAML 引号规则，kepano 英文名裸写没问题。
 4. **模板名必须含「模板」字样**：所有 base 的排除规则 `!file.name.contains("模板")` 依赖它；若模板名改成不含「模板」，会混进查询结果。
+5. **base 里的属性名必须「真实存在 + 已登记 + 逐字一致」**：查询写 `创建`，但笔记里没有 `创建` → 表少行不报错（静默）；日期/数字没在 `types.json` 登记 → 比较/排序不生效。**写 base 前先问：这个属性，哪篇笔记会写它？模板负责写它吗？**
+6. **中文版不能直接抄进示例库**：kepano 示例库属性是英文（`created`/`start`/`end`），本文的中文 base 在示例库里必然全空。两套名字不要混用。
 
 ---
 
