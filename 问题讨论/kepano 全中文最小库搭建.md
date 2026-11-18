@@ -219,17 +219,40 @@ views:
 
 ## 阶段 5：日期版（可选）
 
+### 5.0 先分清两个「创建时间」——`file.ctime` ≠ `创建`
+
+| | `file.ctime` | `创建`（frontmatter 属性） |
+| --- | --- | --- |
+| 来源 | 文件系统 | 笔记属性，模板写入 |
+| 谁给值 | Obsidian 自动 | `{{date}}` 或手写 |
+| 会变吗 | 复制/导入/OneDrive 落地会重置 | 不变，可回填历史 |
+| Bases 写法 | `file.ctime`（内置 Date） | `创建`（登记 date 后也是 Date） |
+| 典型格式 | `file.ctime.format("YYYY-MM-DD")` | `创建.toString().contains(...)` |
+
+**`created` / `创建` 不是内置字段。** kepano 的 `created` 是他自己在模板里写的 frontmatter 属性（`created: {{date}}`），`types.json` 登记为 `date`；所以 `created.toString()` 是「把这条 frontmatter 日期转成字符串再子串匹配」，跟文件系统创建时间无关。`toString()` 是 Bases 里任意类型都有的方法（含 Date），语法本身没问题。
+
+**两种写法二选一，别混用：**
+
+| 方案 | 写入侧 | 查询侧 | 取舍 |
+| --- | --- | --- | --- |
+| **A. 自建属性（kepano 原样）** | 模板写 `创建: {{date}}` | `创建.toString().contains(this.file.name)` | 可回填、跨设备稳定；但模板没写它就没有 |
+| **B. 文件系统时间** | 不用属性 | `file.ctime.format("YYYY-MM-DD") == this.file.name` | 零属性；但复制/同步会重置，且文件名必须正好是日期 |
+
+> OneDrive 库里 `file.ctime` 会被同步重置（见 [文件创建与修改时间展示](../使用经验/文件创建与修改时间展示.md)），所以「写作日」优先 A。
+
+### 步骤
+
 | 步骤 | 做什么 |
 | --- | --- |
 | 5.1 | 开核心插件 Daily notes，日记文件夹 `日记/` |
-| 5.2 | 给**会被日期索引的笔记**补 `创建` 属性（模板里写 `创建: {{date}}`） |
+| 5.2 | 建 `模板/Bases/日记.base`（见下；**先建被嵌入的 base**） |
 | 5.3 | `types.json` 追加 `创建: date`（完整版见下） |
-| 5.4 | `模板/Bases/日记.base`（见下） |
-| 5.5 | `日记/2026-11-02.md`，正文 `![[日记.base]]` |
+| 5.4 | 建 `模板/日记模板.md`（见下），Daily notes 设置里「模板」指向它、日期格式保持 `YYYY-MM-DD` |
+| 5.5 | 让 Daily notes 新建当天日记，或手建 `日记/2026-11-02.md` |
 
-**前提**：`5.2` 必须真的把 `创建` 写进笔记 frontmatter——只写 base 不写属性，表永远是空的（这是本文上一版的错误：只给了查询，没给数据来源）。
+**前提**：`5.4` 必须真的把 `创建` 写进笔记 frontmatter——只写 base 不写属性，表永远是空的。
 
-### 5.4 `模板/Bases/日记.base`（最小版，只查 3 条）
+### 5.2 `模板/Bases/日记.base`（最小版，只查 3 条）
 
 ```yaml
 filters:
@@ -262,7 +285,22 @@ filters:
     - file.links.contains(this.file)
 ```
 
-> 原版 `start`/`end` 是**会议/旅行/事件**笔记的起止日，不是日记本身的字段；`Daily.base` 把它们并进同一个 `or`，是为了「这一天发生了什么」。没有事件笔记时，删掉这两条不影响功能。
+> 原版 `start`/`end` 是**会议/旅行/事件**笔记的起止日，不是日记本身的字段；`Daily.base` 把它们并进同一个 `or`，是为了「这一天发生了什么」。没有事件笔记时删掉不影响功能。
+>
+> 只有带 `创建` 的笔记才会命中第二条；不带该属性的笔记靠 `file.links`（链向当天日记）关联。所以「当天列表」的完整度，取决于你有没有把相关笔记链到日记上。
+
+### 5.4 `模板/日记模板.md`
+
+```markdown
+---
+tags:
+  - 日记
+创建: {{date}}
+---
+![[日记.base]]
+```
+
+> 核心 Templates 的 `{{date}}` 默认输出 `YYYY-MM-DD`，与 Daily notes 默认文件名一致；若你改过日期格式，两边要保持同一种写法。
 
 ### 5.3 `types.json`（阶段 1 基础上完整追加）
 
@@ -284,6 +322,19 @@ filters:
 ```
 
 > 日期版与类型版**是同一套机制**：都用 `this` 宿主驱动，区别只在类型靠边匹配、日期靠字符串包含。
+
+### 5.6 本文件 base 语法的自检（依据 obsidian-bases skill）
+
+| 规则 | 本文件是否符合 |
+| --- | --- |
+| `properties:` 里 note 属性必须带 `note.` 前缀，否则 `displayName` 被忽略 | ✔ 全用 `note.评分`/`note.上次`/`note.创建` |
+| `order`/`filters`/`sort` 里可裸写属性名 | ✔ 用裸名 |
+| `sort.direction` 必须大写 `ASC`/`DESC` | ✔ 用 `DESC` |
+| 表达式以 `!` 开头必须整体加引号 | ✔ 排除规则已用单引号 |
+| 顶层 `filters` 对象只能有一个键（`and`/`or`/`not`） | ✔ 未嵌套多层非受控结构 |
+| `file.ctime` 是内置 Date；`创建` 是自定义属性 | ✔ 阶段 5.0 已分开说明 |
+| `file.name` vs `file.basename` | ⚠ skill 表把两者分开（`basename` 去扩展名），`file.name.contains(this.file.name)` 直接沿用示例库写法；若发现同名日期文件漏匹配，可试 `file.basename.contains(this.file.basename)`（未单独核验） |
+| `file.links.contains(this.file)` | ⚠ 沿用示例库实战写法；官方函数表只写 `list.contains(value)`，元素类型未明示，未单独核验 |
 
 ---
 
