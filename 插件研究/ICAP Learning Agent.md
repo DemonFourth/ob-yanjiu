@@ -354,6 +354,25 @@ icap-model: anthropic/claude-sonnet-4-5
 | 「已暂停——连接中断了」/「Obsidian 关闭时已暂停」 | 切后台 / 关应用 | 回到笔记点 **继续** |
 | 「无法继续」 | 任务失败，块里有原因 | 排除后 **重试** |
 
+### 6.10 常见误解：需要另外安装 Pi 吗？
+
+**不需要。** 源码 `src/agent/desktop/pi-host.ts` 的注释写得很直白：
+
+> Pi runs inside Obsidian: its SDK is bundled into main.js … Configuration is Pi's own — `~/.pi/agent` … — **shared with the Pi CLI, which need not be installed.**
+
+| 你以为需要的 | 实际需要的 |
+| --- | --- |
+| 装 Pi CLI | ❌ 不用。Pi 的 SDK 打包在 `main.js` 里，第一个任务时才惰性加载 |
+| 单独装 Node | ❌ 不用。Node 来自 Obsidian 自己的安装包，但**安装包要 1.9.10+**（Node 22.18+） |
+| 用 `pi login` 登录 | ❌ 不用。插件内置登录对话框（`pi-login.ts`），自己走 OAuth / API Key，写进 `~/.pi/agent/auth.json`，注释原话是「Pi CLI 若存在，能看到同一份凭证」 |
+| — | ✅ 真正必须的只有**模型凭证**：订阅登录 / API Key / 自定义端点，三者任选 |
+
+会产生「像在用 Pi」的错觉，是因为它**共用 Pi 的配置目录**：有 Pi CLI 的人，`mine` 模式会自动带上你的 skills、扩展、MCP、`~/.pi/agent/AGENTS.md`；没有 Pi CLI 的人，那几项就是空的，等价于只有 ICAP 自己的工具——**功能不会因此缺失**。
+
+手机上更彻底：Pi 需要 Node，Obsidian 移动版没有，所以手机跑的是 ICAP 自己的 agent loop（模型库仍来自 Pi 的 `pi-ai`），根本不碰 `~/.pi/agent`，凭证只在本机钥匙串。
+
+⚠ 反过来要注意：**桌面端会写你的主目录**（`~/.pi/agent/auth.json`、`models.json`），这在库外；首次加载还会跑一次你的登录 shell 去补环境变量。想连这些都省掉，就用「仅 ICAP（隔离）」——但凭证仍从 `~/.pi/agent/` 取，只是不加载技能/扩展/MCP，也不读全局 `AGENTS.md`。
+
 ---
 
 ## 七、架构：一个插件、两个后端
