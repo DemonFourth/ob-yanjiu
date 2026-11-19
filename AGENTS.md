@@ -17,7 +17,6 @@ Obsidian-chajian/
 ├── 仓库研究/          # 上游仓库深度分析
 ├── 使用经验/          # Obsidian 使用经验记录（首次使用时创建）
 ├── 问题讨论/          # Obsidian 相关问题讨论（已创建：思维导图插件选型）
-├── 整机测试/          # 整机测试经验知识库（独立草稿区，非 Obsidian 研究）
 └── 模板/              # 交付给用户复制进 vault 的成品模板（UTF-8 无 BOM，非研究记录）
 ```
 
@@ -116,10 +115,6 @@ Obsidian-chajian/
 - [Obsidian 代理与 VPN](./问题讨论/Obsidian%20代理与%20VPN.md) — **Obsidian 无内置代理/VPN 设置**（1.14.4 中文语言包「代理/proxy/VPN」0 命中、app.json 无相关键）；推荐**快捷方式加 `--proxy-server`** 实现进程级只让 Obsidian 走代理（Chromium 标准开关，覆盖 Web Viewer/内嵌网页/插件市场/`requestUrl`，不影响其他程序）；**`obsidian://` 启动不继承参数**（本机当前即以该方式启动）；插件侧 Global Proxy（id `global-proxy`，会话级 `session.setProxy`，v1.0.4 旧、覆盖存疑）、Market Proxy（只重写市场 GitHub 地址，非通用代理）；含会/不会走代理的请求清单、边界与验证步骤
 - [Bases 嵌入模板与日期标签筛选](./问题讨论/Bases%20嵌入模板与日期标签筛选.md) — 「把 base 塞进模板按日期/tag 自动列笔记」**可行**：官方 `Create a base.md` 明确支持两种形态（` ```base ` 代码块写在笔记里 / `![[X.base#视图]]` 嵌入独立 `.base`），本机 1.14.4 asar 已注册 `base` 代码块处理器（`J7="base"`+`registerCodeBlockPostProcessor`）；日期三写法=模板烘焙 `{{date:YYYY-MM-DD}}`（推荐，可回填历史）/ `today()` 动态（只认真实今天）/ `== this.file.name`（文件名须是纯日期，本机 `YYYYMMDD_dddd` 对不上）；tag 用 `file.hasTag()` 而非 `file.tags.contains()`——源码 `tagMatches` 证实 `hasTag` 免 `#`、大小写不敏感、含嵌套子标签，另有通用模板 `file.hasTag(this.file.name)`（标题即标签）；坑=`ctime` 在 OneDrive 库≠撰写日（999 文件同落 2025-08-19）、base 无 `from` 只能 filters 收窄；附 3 项待实测
 - [kepano 全中文最小库搭建](./问题讨论/kepano%20全中文最小库搭建.md) — **纯界面 + 原结构执行版**（先做后懂）：结构照示例库=独立 `.base` 文件 + 笔记里 `![[X.base]]` 嵌入；第 1-6 步跑通最小闭环（第 6 步看到表即里程碑），第 7-11 步加料，第二部分才讲原理；**不手建任何配置文件**——属性类型用「所有属性」或笔记属性区的类型图标设置（Obsidian 自动写 `.obsidian/types.json`），且必须先有属性才能设类型；**数据库用命令面板「新建数据库」创建、筛选/列/排序在数据库界面配置**（宿主驱动筛选走「高级筛选」`</>` 输入 `list(流派).contains(this)`）；日期页用 `file.ctime` 零属性维护；**Bases 只读不写：属性只能由用户/模板/Obsidian 自动写入——`开始`/`结束` 这类事件日期天然只能手填，最小库不需要**；代码块形态仅作附录备用
-
-## 整机测试知识库
-
-- [整机测试知识地图](./整机测试/00-知识地图.md) — 8 个基础模块（概念边界/测试类型/环境基线/测试设计/执行判定/缺陷协作/工具自动化/交付复盘）+ 基础知识与案例卡模板，先基础后案例；本目录为独立草稿区，定稿后可迁入用户 vault
 
 ## 路径约束
 
