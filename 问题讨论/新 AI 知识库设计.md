@@ -834,9 +834,54 @@ views:
 
 ---
 
-## 七、外部调研（待补）
+## 七、外部调研（2026-12-04）
 
-> 调研网络上其他 AI 知识库的搭建方法，筛选可吸收项；结论写入本节，不直接改前文定稿。
+> 调研对象：Karpathy LLM Wiki、Basic Memory、Obsidian + AI agent 工作流、Smart Connections、中文社区教程。
+> 结论：本设计骨架与 2026 主流高度一致；差异是本设计更强调人/AI 归属边界与轻量规则。
+
+### 7.1 对照
+
+| 外部做法 | 与本设计的关系 | 结论 |
+|---|---|---|
+| Karpathy LLM Wiki：raw（不可变）/ wiki（LLM 维护）/ schema（规则）三层 | 本设计：`00-收件箱`（用户写）/ `10-笔记`（AI 起草人审）/ `AGENTS.md` + 目录说明（规则） | 同构；本设计把 wiki 层的人/AI 边界做得更严 |
+| `AGENTS.md` + `index.md` + `log.md` | 本设计：AGENTS + 枢纽/Bases + AI规则 | 索引用 Bases 代替手工 index；日志只记规则，避免流水账 |
+| 页面创建时机规则（防止 AI 过度建页） | 本设计只有「≥2 篇才建枢纽」 | **建议补**：AI 建新页的四条时机 |
+| 来源层/概念层/对比层（source / concept / comparison） | 本设计只有来源笔记 + 领域枢纽 | **候选**：概念出现 2 次才建概念页，`sources: []` 链接多来源 |
+| Basic Memory：实体/观察/关系，Markdown + MCP | 本设计的 `domain` 链接 + 枢纽 + AI 建议 | 方向一致；不需要 MCP/SQLite |
+| Smart Connections：本地嵌入找相关笔记 | 本设计靠 AI 提炼时建议 0–3 条 | **候选（二期）**：笔记 200–300 篇后再考虑 |
+| Obsidian CLI：search / property / template | 本设计可调用 | **建议补**：确定性操作用 CLI/脚本，AI 只做语义 |
+| 「AI 二脑的谎言」：token 成本、脚本优先、谄媚 | 与本设计的 token 敏感一致 | **建议补**：不谄媚；确定性任务不用 AI |
+| 「知识库真正该存的是你纠正过 AI 的东西」 | 本设计的 `[!ai-fix]` 已在做 | **建议强化**：批准的纠正进入 `我的记录`，AI 建议留作依据 |
+| 「不要第一天上向量库/知识图谱」 | 本设计无 RAG | 保持；等真实检索失败再加 |
+
+### 7.2 建议采纳（低风险，改 `AGENTS.md` 即可）
+
+1. **页面创建时机**：AI 只能在四种情况建新页：①提炼用户捕获（移入，不是新建）；②用户明确要求；③同一概念在 ≥2 篇已有笔记中出现，且用户同意；④枢纽 ≥2 篇。否则只追加到现有笔记/枢纽。
+2. **AI 摘要不是来源**：引用必须回到 `source` 或原文；AI 摘要只作检索入口。
+3. **不谄媚**：用户判断与资料冲突时，先给证据再给建议；不为了顺从而改结论。
+4. **确定性任务不用 AI**：统计、重命名、批量属性用脚本/Obsidian CLI；AI 只做语义提炼、关联、建议。
+5. **批量后自检**：收件箱无 AI 写入；人类区原文未变；每条 AI 结论有来源；`domain` 链接能解析。
+6. **发现过时/冲突先问**：AI 不直接改旧笔记；在建议区提出，等确认。
+
+### 7.3 候选（要你拍板，暂不改）
+
+1. **概念页（Rule of Two）**：同一概念在 2 篇来源笔记里出现时，建 `type: 概念` 笔记，`sources: ["[[来源A]]", "[[来源B]]"]`，并链到领域枢纽。好处：跨来源知识有落点；代价：多一类页面和一条创建规则。
+2. **Smart Connections（二期）**：笔记 200–300 篇后，用本地嵌入（Ollama `nomic-embed-text`）自动找相关笔记；只读，不改笔记；不把索引提交 git。
+3. **`验证` 状态**：给经验/方法类笔记加 `验证: 未验证/已验证`，把「存档」变成「行动」。代价：多一个维护字段。
+4. **Obsidian CLI 技能**：本机已有 `obsidian-cli` skill；是否在 `AGENTS.md` 里设为默认操作通道（搜索、属性、模板），需要你决定。
+
+### 7.4 参考来源
+
+- Karpathy LLM Wiki 三层架构与「知识编译器」：[LLM Wiki - 百度百科](https://baike.baidu.com/item/LLM%20Wiki/67732194)、[OpenViking 示例](https://docs.openviking.ai/en/context-compilation/02-llm-wiki)、[36Kr 报道](https://eu.36kr.com/en/p/4087315146963588)
+- Obsidian + Codex/Claude 的 raw/wiki/AGENTS/index/log 结构：[长文拆解 Karpathy 的 AI 知识库搭建术](https://m.blog.csdn.net/weixin_35752645/article/details/169347417)、[Codex + Obsidian 教程](https://blog.csdn.net/2601_95483298/article/details/163945485)
+- Markdown + Git 的长期 Brain OS、最小 Schema、不要第一天上向量库：[AI 知识库搭建：Markdown 和 Git](https://www.jianshu.com/p/12ec50761d84)
+- Basic Memory：Markdown + MCP、实体/观察/关系：[Basic Memory - 百度百科](https://baike.baidu.com/item/Basic%20Memory/67466824)、[官网](https://basicmemory.com)
+- Smart Connections：本地嵌入找相关笔记：[GitHub 项目页](https://github.com/brianpetro/obsidian-smart-connections)、[完整指南](https://m.blog.csdn.net/gitblog_00316/article/details/163980751)
+- Obsidian CLI 与混合检索：[Obsidian MCP + 混合检索指南](https://blakecrosley.com/zh-Hans/guides/obsidian)
+- 「Obsidian 当后端、人机分库」：[Eric Michaud 视频](https://www.bilibili.com/video/BV1ntn46hEm7/)
+- token 成本、脚本优先、谄媚风险：[AI 第二大脑的谎言](https://www.bilibili.com/video/BV16Bp16WEML)
+- AGENTS.md 先问再改、知识库该存「你纠正过 AI 的东西」：[人生建议：创建自己的个人知识库](https://new.qq.com/rain/a/20261004V06F9B00/)
+- AI 处理原始资料、人负责内化：[2026 Obsidian AI 第二大脑指南](https://www.sohu.com/a/1093447195_122066679)
 
 ---
 
