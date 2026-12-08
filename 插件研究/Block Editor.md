@@ -58,6 +58,29 @@
 - 未闭合的 `[[` 内、`](` 链接目标内
 - 奇数个反引号（行内代码内）、奇数个 `$`（行内数学内）
 
+### 与 Obsidian 核心「斜杠命令」插件的冲突（2026-12-08 追查）
+
+**本库实测不触发的原因**：核心插件「斜杠命令」（id `slash-command`）处于开启状态，它和 Block Editor 都监听 `/`，而 Obsidian 的 `EditorSuggest` 管理器**按注册顺序遍历，第一个命中的建议器直接独占**，后续建议器不再执行。
+
+取证：
+
+- 本库 `.obsidian/core-plugins.json`：`"slash-command": true`
+- Obsidian 核心实现（`obsidian.asar`）：核心斜杠插件 `id="slash-command"`，`onEnable` 时调用 `workspace.editorSuggest.addSuggest(this.suggest)`；其触发正则为 `(^|\s)\/([^\s\/]*)$`——**行首或空白之后**的 `/` 都匹配
+- 建议器管理器：`trigger()` 中 `for (let r of this.suggests) if (r.trigger(...)) { ...; return }`——**先注册者先赢，命中即返回**
+- 社区插件的 `registerEditorSuggest()` 通过 `addSuggest()` **追加到列表末尾**；核心插件在启动阶段先启用，因此核心斜杠命令排在 Block Editor 前面
+- 结果：`/日期` 被核心斜杠命令截获，它检索的是**命令面板命令**；「日期」不是命令，所以没有候选、也不会转换块类型，Block Editor 的 `onTrigger()` 根本没被调用
+- 诊断方法：打开开发者工具（`Ctrl+Shift+I`）Console，输入 `/日期`；若看不到 `[block-editor] slash:` 日志，即证实被核心插件截胡
+
+解决方式：
+
+| 方案 | 操作 | 效果与代价 |
+|---|---|---|
+| **推荐：关闭核心斜杠命令** | 设置 → 核心插件 → 关闭「斜杠命令」 | Block Editor 的 `/` 立即恢复；原生斜杠命令功能消失，但可用 `Ctrl+P` 命令面板替代 |
+| 保留核心，改用行内触发 | 在**非空白字符后**输入 `/`，如 `记录/日期` | 核心正则要求 `/` 前是行首或空白，不会匹配；Block Editor 行内模式触发，只给插入类。缺点：前缀字符会留在插入内容前 |
+| 完全不用 `/` | 类型转换走块手柄菜单；原生命令走 `Ctrl+P` | 无冲突，但用不到 Block Editor 的插入类条目 |
+
+> Block Editor 0.8.0 **没有自定义触发字符的设置**，两个插件无法同时占用行首 `/`。
+
 ### 插入类条目清单（`src/constants.ts`）
 
 | 条目 | 内部 id | 设置开关 | 行为 |
